@@ -38,10 +38,36 @@ export class Registro {
       await this.auth.registrar(nombre, email, password);
 
       await this.router.navigateByUrl('/cliente');
-    } catch {
-      this.error.set('No se pudo crear la cuenta. Revisa los datos o usa otro correo.');
-    } finally {
-      this.cargando.set(false);
+
+    } catch (error: unknown) {
+      console.error('Error al registrar usuario:', error);
+
+      const codigo = (error as { code?: string }).code;
+
+      switch (codigo) {
+        case 'auth/email-already-in-use':
+          this.error.set('Este correo ya está registrado.');
+          break;
+
+        case 'auth/operation-not-allowed':
+          this.error.set('El registro con correo y contraseña no está habilitado.');
+          break;
+
+        case 'auth/weak-password':
+          this.error.set('La contraseña es demasiado débil.');
+          break;
+
+        case 'permission-denied':
+        case 'firestore/permission-denied':
+          this.error.set('Firebase no permite guardar el perfil del usuario.');
+          break;
+
+        default:
+          this.error.set(
+            `No se pudo registrar el usuario. Código: ${codigo ?? 'desconocido'}`
+          );
+      }
     }
+
   }
 }
