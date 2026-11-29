@@ -1,0 +1,21 @@
+
+.acceso-google {
+  max-width: 450px;
+  margin: 20px auto;
+  text-align: center;
+}
+
+.boton-google {
+  width: 100%;
+  padding: 12px;
+  background: white;
+  color: #202124;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.boton-google:hover {
+  background: #f8f9fa;
+}

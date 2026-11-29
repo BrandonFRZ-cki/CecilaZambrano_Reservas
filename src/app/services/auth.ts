@@ -1,5 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  GoogleAuthProvider,
+  signInWithPopup,
   User,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -36,13 +38,39 @@ export class AuthService {
   }
 
   // El registro público siempre crea clientes.
-  async registrar(nombre: string, email: string, password: string): Promise<void> {
-    const credencial = await createUserWithEmailAndPassword(auth, email, password);
-    const perfil: PerfilUsuario = { nombre, email, rol: 'CLIENTE' };
 
-    await setDoc(doc(db, 'usuarios', credencial.user.uid), perfil);
+  async registrar(
+    nombre: string,
+    email: string,
+    password: string
+  ): Promise<void> {
+
+    // Normalizar el correo electrónico.
+    const correoNormalizado = email.trim().toLowerCase();
+
+    // Crear la cuenta en Firebase Authentication.
+    const credencial = await createUserWithEmailAndPassword(
+      auth,
+      correoNormalizado,
+      password
+    );
+
+    // Crear el perfil con el mismo correo.
+    const perfil: PerfilUsuario = {
+      nombre: nombre.trim(),
+      email: credencial.user.email ?? correoNormalizado,
+      rol: 'CLIENTE'
+    };
+
+    // Guardar el perfil en Cloud Firestore.
+    await setDoc(
+      doc(db, 'usuarios', credencial.user.uid),
+      perfil
+    );
+
     this.perfil.set(perfil);
   }
+
 
   async iniciarSesion(email: string, password: string): Promise<PerfilUsuario> {
     const credencial = await signInWithEmailAndPassword(auth, email, password);
@@ -57,17 +85,54 @@ export class AuthService {
   }
 
   // Si el documento no existe, por seguridad la cuenta queda como cliente.
+
   private async cargarPerfil(usuario: User): Promise<PerfilUsuario> {
-    const snapshot = await getDoc(doc(db, 'usuarios', usuario.uid));
+
+    const referencia = doc(db, 'usuarios', usuario.uid);
+    const snapshot = await getDoc(referencia);
 
     if (snapshot.exists()) {
       return snapshot.data() as PerfilUsuario;
     }
 
-    return {
-      nombre: usuario.displayName ?? '',
-      email: usuario.email ?? '',
+    // Recuperar un perfil que no se guardó durante el registro.
+    const perfil: PerfilUsuario = {
+      nombre: usuario.displayName || 'Cliente',
+      email: usuario.email || '',
       rol: 'CLIENTE'
     };
+
+    await setDoc(referencia, perfil);
+
+    return perfil;
   }
+
+
+  async iniciarConGoogle(): Promise<PerfilUsuario> {
+    const proveedor = new GoogleAuthProvider();
+
+    const credencial = await signInWithPopup(auth, proveedor);
+    const usuario = credencial.user;
+
+    const referencia = doc(db, 'usuarios', usuario.uid);
+    const documento = await getDoc(referencia);
+
+    let perfil: PerfilUsuario;
+
+    if (documento.exists()) {
+      perfil = documento.data() as PerfilUsuario;
+    } else {
+      perfil = {
+        nombre: usuario.displayName || 'Cliente',
+        email: usuario.email || '',
+        rol: 'CLIENTE'
+      };
+
+      await setDoc(referencia, perfil);
+    }
+
+    this.perfil.set(perfil);
+    return perfil;
+  }
+
 }

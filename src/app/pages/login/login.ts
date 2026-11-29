@@ -43,4 +43,26 @@ export class Login {
       this.cargando.set(false);
     }
   }
+
+  async entrarConGoogle() {
+    this.cargando.set(true);
+    this.error.set('');
+
+    try {
+      const perfil = await this.auth.iniciarConGoogle();
+
+      await this.router.navigateByUrl(
+        perfil.rol === 'ADMIN' ? '/admin' : '/cliente'
+      );
+    } catch (error: unknown) {
+      console.error('Error de autenticación con Google:', error);
+
+      this.error.set(
+        'No se pudo iniciar sesión con Google. Inténtalo nuevamente.'
+      );
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
 }

@@ -13,7 +13,7 @@
     </label>
 
     @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
     }
 
     <button class="boton boton-primario" type="submit" [disabled]="cargando()">
@@ -22,4 +22,13 @@
 
     <p>¿No tienes cuenta? <a routerLink="/registro">Regístrate</a></p>
   </form>
+
+  <div class="acceso-google">
+    <p>O continúa con tu cuenta de Google</p>
+
+    <button type="button" class="boton-google" [disabled]="cargando()" (click)="entrarConGoogle()">
+      Continuar con Google
+    </button>
+  </div>
+
 </main>
