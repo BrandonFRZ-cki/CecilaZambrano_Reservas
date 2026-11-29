@@ -24,6 +24,36 @@ export class Registro {
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
+  async registrarConGoogle(): Promise<void> {
+    if (this.cargando()) {
+      return;
+    }
+
+    this.cargando.set(true);
+    this.error.set('');
+
+    try {
+      const perfil = await this.auth.iniciarConGoogle();
+
+      await this.router.navigateByUrl(
+        perfil.rol === 'ADMIN' ? '/admin' : '/cliente'
+      );
+    } catch (error: unknown) {
+      console.error('Error al registrar con Google:', error);
+
+      const codigo = (error as { code?: string })?.code;
+
+      if (codigo === 'auth/popup-closed-by-user') {
+        this.error.set('Se canceló el acceso con Google.');
+      } else {
+        this.error.set('No se pudo continuar con Google.');
+      }
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+
   async crearCuenta() {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
