@@ -8,6 +8,7 @@ import { Servicios } from '../../services/servicios';
 import { Reserva } from '../../models/reserva';
 
 import { ReservasApi } from '../../services/reservas-api';
+import { formatearFecha } from '../../utils/fechas';
 
 
 @Component({
@@ -23,6 +24,8 @@ export class MisReservas implements OnInit {
   private serviciosFirestore = inject(Servicios);
   private reservasApi = inject(ReservasApi);
 
+
+  readonly formatearFecha = formatearFecha;
 
   reservas = signal<Reserva[]>([]);
   nombresServicios = signal<Record<string, string>>({});
@@ -81,7 +84,7 @@ export class MisReservas implements OnInit {
     }
 
     const confirmado = confirm(
-      `¿Cancelar la reserva del ${reserva.fecha} a las ${reserva.horaInicio}?`
+      `¿Cancelar tu cita del ${formatearFecha(reserva.fecha)} a las ${reserva.horaInicio}?`
     );
 
     if (!confirmado) {

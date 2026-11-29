@@ -88,7 +88,7 @@
     <h4>Reservas sin ocupación coincidente</h4>
     <ul>
       @for (id of resultado.reservasSinOcupacion; track id) {
-      <li>{{ id }}</li>
+      <li>{{ describirReserva(id) }}</li>
       }
     </ul>
     }
@@ -97,7 +97,7 @@
     <h4>Reservas superpuestas</h4>
     <ul>
       @for (par of resultado.reservasSuperpuestas; track $index) {
-      <li>{{ par[0] }} y {{ par[1] }}</li>
+      <li>{{ describirReserva(par[0]) }} y {{ describirReserva(par[1]) }}</li>
       }
     </ul>
     }
@@ -106,7 +106,7 @@
     <h4>Reservas con horario inválido</h4>
     <ul>
       @for (id of resultado.reservasConHorarioInvalido; track id) {
-      <li>{{ id }}</li>
+      <li>{{ describirReserva(id) }}</li>
       }
     </ul>
     }
@@ -187,7 +187,7 @@
 
     <ul>
       @for (error of plan.errores; track $index) {
-      <li>{{ error }}</li>
+      <li>{{ sinIdentificadores(error) }}</li>
       }
     </ul>
     }
@@ -200,19 +200,15 @@
       <table>
         <thead>
           <tr>
-            <th scope="col">ID del bloque</th>
             <th scope="col">Reserva</th>
-            <th scope="col">Fecha</th>
-            <th scope="col">Hora</th>
+            <th scope="col">Bloque de 15 min</th>
           </tr>
         </thead>
 
         <tbody>
           @for (bloque of plan.bloques; track bloque.id) {
           <tr>
-            <td>{{ bloque.id }}</td>
-            <td>{{ bloque.reservaId }}</td>
-            <td>{{ bloque.fecha }}</td>
+            <td>{{ describirReserva(bloque.reservaId) }}</td>
             <td>{{ bloque.horaInicio }}</td>
           </tr>
           }

@@ -18,6 +18,7 @@ import { ReservasApi } from '../../services/reservas-api';
 import { Servicios } from '../../services/servicios';
 import { Clientes } from '../../services/clientes';
 import { ClienteSeleccionable } from '../../models/cliente';
+import { formatearFecha } from '../../utils/fechas';
 
 import { Servicio } from '../../models/servicio';
 import { Reserva } from '../../models/reserva';
@@ -79,6 +80,7 @@ export class Agendar implements OnInit {
   mensajeExito = signal('');
 
   readonly hoy = this.aFechaLocal(new Date());
+  readonly formatearFecha = formatearFecha;
 
   servicio = computed(() =>
     this.servicios().find(
@@ -307,7 +309,7 @@ export class Agendar implements OnInit {
         );
       }
 
-      const id = await this.api.crear({
+      await this.api.crear({
         servicioId: servicio.id,
         fecha: this.fecha(),
         horaInicio: this.hora(),
@@ -325,19 +327,18 @@ export class Agendar implements OnInit {
           : {})
       });
 
-      const mensaje =
-        `Reserva ${id} confirmada para ` +
-        `${this.fecha()} a las ${this.hora()}.`;
+      // Mensajes sin códigos internos: solo fecha y hora legibles.
+      const cuando = `el ${formatearFecha(this.fecha())} a las ${this.hora()}`;
+      const mensaje = `Tu cita quedó confirmada para ${cuando}.`;
 
       if (this.modoAdmin) {
         this.mensajeExito.set(
-          `Cita confirmada para ${this.cliente()!.nombre} ` +
-          `el ${this.fecha()} a las ${this.hora()}.`
+          `Cita confirmada para ${this.cliente()!.nombre} ${cuando}.`
         );
       } else if (auth.currentUser?.isAnonymous) {
         this.mensajeExito.set(
-          mensaje +
-          ' Guarda este número para consultar con el consultorio.'
+          `${mensaje} Si hay algún cambio, te contactaremos al ` +
+          `${this.invitadoTelefono().trim()}.`
         );
       } else {
         await this.router.navigateByUrl(

@@ -26,7 +26,7 @@
         <li class="tarjeta reserva">
           <div>
             <h2>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</h2>
-            <p>{{ r.fecha }} · {{ r.horaInicio }} – {{ r.horaFin }}</p>
+            <p>{{ formatearFecha(r.fecha) }} · {{ r.horaInicio }} – {{ r.horaFin }}</p>
             <p class="detalle">
               {{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }} · ${{ r.precio }}
             </p>
