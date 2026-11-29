@@ -8,6 +8,13 @@ import { Usuarios } from '../../services/usuarios';
 import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
 
+
+import {
+  auditarReservas,
+  ResultadoAuditoria
+} from '../../utils/auditoria-reservas';
+
+
 type FiltroEstado = 'TODOS' | Reserva['estado'];
 
 @Component({
@@ -36,6 +43,13 @@ export class AdministrarReservas implements OnInit {
   procesandoId = signal('');
   mensaje = signal('');
   error = signal('');
+
+
+  // Estado de la auditoría.
+  auditando = signal(false);
+  resultadoAuditoria = signal<ResultadoAuditoria | null>(null);
+  errorAuditoria = signal('');
+
 
   // Reservas que cumplen los filtros, ordenadas por fecha y hora.
   reservasFiltradas = computed(() =>
@@ -72,6 +86,39 @@ export class AdministrarReservas implements OnInit {
       this.cargando.set(false);
     }
   }
+
+
+  // Comprueba la integridad de las reservas existentes.
+  // No crea, modifica ni elimina documentos.
+  async ejecutarAuditoria(): Promise<void> {
+    this.auditando.set(true);
+    this.errorAuditoria.set('');
+    this.resultadoAuditoria.set(null);
+
+    try {
+      const [reservas, ocupaciones] = await Promise.all([
+        this.reservasFirestore.obtenerReservas(),
+        this.reservasFirestore.obtenerOcupacionesParaAuditoria()
+      ]);
+
+      const resultado = auditarReservas(
+        reservas,
+        ocupaciones
+      );
+
+      this.resultadoAuditoria.set(resultado);
+
+    } catch (error) {
+      console.error('Error de auditoría:', error);
+
+      this.errorAuditoria.set(
+        'No se pudo ejecutar la auditoría de reservas.'
+      );
+    } finally {
+      this.auditando.set(false);
+    }
+  }
+
 
   cambiarFecha(valor: string): void {
     this.filtroFecha.set(valor);
