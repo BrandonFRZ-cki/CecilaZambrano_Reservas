@@ -1,1 +1,117 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --verde-claro: #7cb54b;
+  --verde: #57a058;
+  --verde-oscuro: #457f47;
+  --degradado: linear-gradient(90deg, #7cb54b, #57a058);
+  --arena: #faf7f2;
+  --arena-oscura: #efe6da;
+  --texto: #2f3a35;
+  --gris: #6b7770;
+  --rojo: #b3261e;
+  --radio: 14px;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--arena);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+a { color: var(--verde-oscuro); }
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: #fff;
+  border-bottom: 1px solid var(--arena-oscura);
+}
+.marca { font-weight: 700; font-size: 1.1rem; }
+.cabecera nav { display: flex; gap: 1rem; align-items: center; }
+
+.hero {
+  padding: 5rem 2rem;
+  text-align: center;
+  background: var(--arena-oscura);
+}
+.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); margin: 0.3rem 0 1rem; }
+.hero p { max-width: 36rem; margin: 0 auto; color: var(--gris); }
+.etiqueta {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.8rem;
+  color: var(--verde);
+  margin: 0;
+}
+.acciones { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+
+.seccion { padding: 3rem 2rem; max-width: 1000px; margin: 0 auto; }
+.seccion h2 { margin-top: 0; }
+.cuadricula {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+
+.tarjeta {
+  background: #fff;
+  border-radius: var(--radio);
+  padding: 1.5rem;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.05);
+}
+.precio { font-weight: 600; color: var(--verde-oscuro); }
+
+.boton {
+  display: inline-block;
+  padding: 0.7rem 1.3rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.boton-primario {
+  background: var(--degradado);
+  color: #fff;
+}
+.boton-primario:hover { filter: brightness(0.92); }
+.boton-secundario { background: transparent; border-color: var(--verde); color: var(--verde-oscuro); }
+.boton:disabled { opacity: 0.6; cursor: default; }
+
+.contenedor-auth {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.formulario {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.formulario label { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+.formulario input {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #cfd8d3;
+  border-radius: 10px;
+  font: inherit;
+}
+.formulario input:focus { outline: 2px solid var(--verde); outline-offset: 1px; }
+.error { color: var(--rojo); margin: 0; font-size: 0.9rem; }
+
+.pie {
+  text-align: center;
+  padding: 2rem;
+  color: var(--gris);
+  font-size: 0.9rem;
+  border-top: 1px solid var(--arena-oscura);
+}
+
+.logo { height: 48px; width: auto; }

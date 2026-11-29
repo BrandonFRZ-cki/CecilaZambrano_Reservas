@@ -1,0 +1,48 @@
+<header class="cabecera">
+  <img src="logo.png" alt="Logo de Cecilia Zambrano" class="logo" />
+  <nav>
+    <a routerLink="/login">Iniciar sesión</a>
+    <a routerLink="/registro" class="boton boton-primario">Reservar cita</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <p class="etiqueta">Masoterapia y quiropráctica</p>
+  <h1>Cuida tu cuerpo, reserva tu hora</h1>
+  <p>Revisa la disponibilidad y reserva tu cita por hora en pocos pasos.</p>
+  <div class="acciones">
+    <a routerLink="/registro" class="boton boton-primario">Reservar cita</a>
+    <a routerLink="/login" class="boton boton-secundario">Ya tengo cuenta</a>
+  </div>
+</section>
+
+<section class="seccion">
+  <h2>Servicios</h2>
+  <div class="cuadricula">
+    @for (servicio of servicios; track servicio.nombre) {
+      <article class="tarjeta">
+        <h3>{{ servicio.nombre }}</h3>
+        <p>{{ servicio.descripcion }}</p>
+        <p class="precio">{{ servicio.precio }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="seccion">
+  <h2>Cómo funciona</h2>
+  <div class="cuadricula">
+    @for (paso of pasos; track paso.titulo; let i = $index) {
+      <article class="tarjeta">
+        <p class="etiqueta">Paso {{ i + 1 }}</p>
+        <h3>{{ paso.titulo }}</h3>
+        <p>{{ paso.texto }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<footer class="pie">
+  <p>Lunes a sábado, de 8:00 a 21:00</p>
+  <p>© Cecilia Zambrano</p>
+</footer>
