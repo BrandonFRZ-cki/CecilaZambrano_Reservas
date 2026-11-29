@@ -11,6 +11,10 @@ export interface SolicitudReserva {
   modalidad: 'CONSULTORIO' | 'DOMICILIO';
   invitadoNombre?: string;
   invitadoTelefono?: string;
+
+  // Solo administrador: reservar a nombre de un cliente.
+  paraTipo?: 'REGISTRADO' | 'FICHA';
+  paraId?: string;
 }
 
 @Injectable({

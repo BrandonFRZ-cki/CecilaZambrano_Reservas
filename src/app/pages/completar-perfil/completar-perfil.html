@@ -1,0 +1,37 @@
+<main class="contenedor-auth">
+  <form class="tarjeta formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <h1>Completa tus datos</h1>
+    <p>Necesitamos tu nombre y teléfono para confirmar tus citas.</p>
+
+    <label>
+      Nombre completo *
+      <input type="text" formControlName="nombre" autocomplete="name"
+        [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
+    </label>
+    @if (invalido('nombre')) {
+      <p id="error-nombre" class="error">Escribe tu nombre (mínimo 3 letras).</p>
+    }
+
+    <label>
+      Teléfono celular *
+      <input type="tel" formControlName="telefono" autocomplete="tel" inputmode="tel"
+        placeholder="0991234567"
+        [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
+    </label>
+    @if (invalido('telefono')) {
+      <p id="error-telefono" class="error">Escribe un teléfono válido, por ejemplo 0991234567.</p>
+    }
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <button class="boton boton-primario" type="submit" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando...' : 'Guardar y continuar' }}
+    </button>
+
+    <button class="boton boton-secundario" type="button" (click)="salir()">
+      Cerrar sesión
+    </button>
+  </form>
+</main>

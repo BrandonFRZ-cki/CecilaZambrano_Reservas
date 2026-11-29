@@ -209,4 +209,21 @@ describe('AdministrarReservas', () => {
   });
 
 
+
+  it('describe las reservas con fecha, hora y cliente en lugar del ID', () => {
+    const texto = component.describirReserva('r1');
+
+    expect(texto).toContain('10:00–11:00');
+    expect(texto).toContain('Ana');
+    expect(texto).not.toContain('r1');
+  });
+
+  it('quita IDs de reservas y bloques de los mensajes de diagnóstico', () => {
+    const texto = component.sinIdentificadores('Conflicto entre r1 y otra: cecilia_2030-01-07_1000');
+
+    expect(texto).not.toContain('cecilia_');
+    expect(texto).toContain('bloque de las 10:00');
+    expect(texto).toContain('Ana');
+  });
+
 });

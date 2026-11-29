@@ -7,7 +7,7 @@ import {
   signal
 } from '@angular/core';
 
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { signInAnonymously } from 'firebase/auth';
 
 import { auth } from '../../firebase';
@@ -16,6 +16,9 @@ import { Reservas } from '../../services/reservas';
 import { ReservasFirestore } from '../../services/reservas-firestore';
 import { ReservasApi } from '../../services/reservas-api';
 import { Servicios } from '../../services/servicios';
+import { Clientes } from '../../services/clientes';
+import { ClienteSeleccionable } from '../../models/cliente';
+import { formatearFecha } from '../../utils/fechas';
 
 import { Servicio } from '../../models/servicio';
 import { Reserva } from '../../models/reserva';
@@ -42,9 +45,18 @@ export class Agendar implements OnInit {
   private api = inject(ReservasApi);
   private serviciosFirestore = inject(Servicios);
   private router = inject(Router);
+  private ruta = inject(ActivatedRoute);
+  private clientesServicio = inject(Clientes);
 
   readonly rutaInvitado =
     this.router.url.startsWith('/agendar-invitado');
+
+  // El administrador agenda a nombre de un cliente (con cuenta o ficha).
+  readonly modoAdmin =
+    this.router.url.startsWith('/admin/agendar');
+
+  clientes = signal<ClienteSeleccionable[]>([]);
+  cliente = signal<ClienteSeleccionable | null>(null);
 
   // Datos cargados.
   servicios = signal<Servicio[]>([]);
@@ -68,6 +80,7 @@ export class Agendar implements OnInit {
   mensajeExito = signal('');
 
   readonly hoy = this.aFechaLocal(new Date());
+  readonly formatearFecha = formatearFecha;
 
   servicio = computed(() =>
     this.servicios().find(
@@ -98,6 +111,10 @@ export class Agendar implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    if (this.modoAdmin) {
+      await this.cargarClientes();
+    }
+
     try {
       const todos =
         await this.serviciosFirestore.obtenerServicios();
@@ -114,6 +131,38 @@ export class Agendar implements OnInit {
     } finally {
       this.cargandoServicios.set(false);
     }
+  }
+
+  // Carga los clientes y preselecciona el que viene en la URL
+  // (?tipo=FICHA&cliente=ID desde la pantalla de Clientes).
+  private async cargarClientes(): Promise<void> {
+    try {
+      const lista = await this.clientesServicio.obtenerTodos();
+      this.clientes.set(lista);
+
+      const parametros = this.ruta.snapshot.queryParamMap;
+      const tipo = parametros.get('tipo');
+      const id = parametros.get('cliente');
+
+      this.cliente.set(lista.find(c => c.tipo === tipo && c.id === id) ?? null);
+    } catch (error) {
+      console.error(error);
+      this.error.set('No se pudieron cargar los clientes.');
+    }
+  }
+
+  elegirCliente(clave: string): void {
+    this.cliente.set(
+      this.clientes().find(c => `${c.tipo}:${c.id}` === clave) ?? null
+    );
+    this.error.set('');
+  }
+
+  // Limpia la selección para agendar otra cita (modo admin).
+  nuevaCita(): void {
+    this.mensajeExito.set('');
+    this.hora.set('');
+    this.cargarHorarios();
   }
 
   async elegirServicio(id: string): Promise<void> {
@@ -206,6 +255,11 @@ export class Agendar implements OnInit {
       return;
     }
 
+    if (this.modoAdmin && !this.cliente()) {
+      this.error.set('Elige el cliente para la cita.');
+      return;
+    }
+
     const usuario = auth.currentUser;
     const requiereContacto =
       this.rutaInvitado &&
@@ -255,11 +309,15 @@ export class Agendar implements OnInit {
         );
       }
 
-      const id = await this.api.crear({
+      await this.api.crear({
         servicioId: servicio.id,
         fecha: this.fecha(),
         horaInicio: this.hora(),
         modalidad: this.modalidad(),
+
+        ...(this.modoAdmin && this.cliente()
+          ? { paraTipo: this.cliente()!.tipo, paraId: this.cliente()!.id }
+          : {}),
 
         ...(auth.currentUser?.isAnonymous
           ? {
@@ -269,14 +327,18 @@ export class Agendar implements OnInit {
           : {})
       });
 
-      const mensaje =
-        `Reserva ${id} confirmada para ` +
-        `${this.fecha()} a las ${this.hora()}.`;
+      // Mensajes sin códigos internos: solo fecha y hora legibles.
+      const cuando = `el ${formatearFecha(this.fecha())} a las ${this.hora()}`;
+      const mensaje = `Tu cita quedó confirmada para ${cuando}.`;
 
-      if (auth.currentUser?.isAnonymous) {
+      if (this.modoAdmin) {
         this.mensajeExito.set(
-          mensaje +
-          ' Guarda este número para consultar con el consultorio.'
+          `Cita confirmada para ${this.cliente()!.nombre} ${cuando}.`
+        );
+      } else if (auth.currentUser?.isAnonymous) {
+        this.mensajeExito.set(
+          `${mensaje} Si hay algún cambio, te contactaremos al ` +
+          `${this.invitadoTelefono().trim()}.`
         );
       } else {
         await this.router.navigateByUrl(

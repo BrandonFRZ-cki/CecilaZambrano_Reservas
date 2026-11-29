@@ -3,9 +3,15 @@
     <h1>Iniciar sesión</h1>
 
     <label>
-      Correo
-      <input type="email" formControlName="email" autocomplete="email" />
+      Correo o teléfono
+      <input type="text" formControlName="usuario" autocomplete="username"
+        placeholder="ana@correo.com o 0991234567"
+        [attr.aria-invalid]="form.controls.usuario.invalid && form.controls.usuario.touched"
+        aria-describedby="error-usuario" />
     </label>
+    @if (form.controls.usuario.invalid && form.controls.usuario.touched) {
+    <p id="error-usuario" class="error">Escribe tu correo o tu número de teléfono.</p>
+    }
 
     <label>
       Contraseña

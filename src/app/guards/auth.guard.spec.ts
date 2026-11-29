@@ -30,9 +30,14 @@ describe('Guards de autenticación', () => {
     expect(ruta(await ejecutar(authGuard))).toBe('/login');
   });
 
-  it('authGuard deja pasar a un cliente', async () => {
-    perfil = { nombre: 'Ana', email: 'ana@test.com', rol: 'CLIENTE' };
+  it('authGuard deja pasar a un cliente con nombre y teléfono', async () => {
+    perfil = { nombre: 'Ana', email: 'ana@test.com', telefono: '0991234567', rol: 'CLIENTE' };
     expect(await ejecutar(authGuard)).toBe(true);
+  });
+
+  it('authGuard envía a completar perfil a un cliente sin teléfono', async () => {
+    perfil = { nombre: 'Ana', email: 'ana@test.com', rol: 'CLIENTE' };
+    expect(ruta(await ejecutar(authGuard))).toBe('/completar-perfil');
   });
 
   it('adminGuard envía al panel de cliente si no es administrador', async () => {

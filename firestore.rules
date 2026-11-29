@@ -47,6 +47,25 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Fichas de clientes sin cuenta, creadas por el administrador.
+    // Contienen datos personales: solo el administrador las lee y escribe.
+    match /clientes/{clienteId} {
+
+      allow read: if esAdmin();
+
+      allow create: if esAdmin()
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() >= 3
+        && request.resource.data.telefono is string
+        && request.resource.data.telefono.matches('^0[0-9]{8,9}$');
+
+      allow update: if esAdmin()
+        && request.resource.data.telefono.matches('^0[0-9]{8,9}$');
+
+      // Se conservan para no perder el historial de sus reservas.
+      allow delete: if false;
+    }
+
     // Catálogo de servicios.
     match /servicios/{servicioId} {
 

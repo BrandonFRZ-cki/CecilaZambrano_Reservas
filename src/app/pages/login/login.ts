@@ -1,8 +1,21 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../services/auth';
+import { esTelefonoValido } from '../../utils/telefono';
+
+// Acepta un correo o un número de teléfono.
+function correoOTelefono(control: AbstractControl): ValidationErrors | null {
+  const valor = String(control.value ?? '').trim();
+
+  if (!valor) {
+    return null;
+  }
+
+  const correoValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor);
+  return correoValido || esTelefonoValido(valor) ? null : { usuario: true };
+}
 
 @Component({
   selector: 'app-login',
@@ -19,7 +32,7 @@ export class Login {
   cargando = signal(false);
 
   form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    usuario: ['', [Validators.required, correoOTelefono]],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
@@ -33,12 +46,12 @@ export class Login {
     this.error.set('');
 
     try {
-      const { email, password } = this.form.getRawValue();
-      const perfil = await this.auth.iniciarSesion(email, password);
+      const { usuario, password } = this.form.getRawValue();
+      const perfil = await this.auth.iniciarSesion(usuario, password);
 
       await this.router.navigateByUrl(perfil.rol === 'ADMIN' ? '/admin' : '/cliente');
     } catch {
-      this.error.set('Correo o contraseña incorrectos.');
+      this.error.set('Usuario o contraseña incorrectos.');
     } finally {
       this.cargando.set(false);
     }

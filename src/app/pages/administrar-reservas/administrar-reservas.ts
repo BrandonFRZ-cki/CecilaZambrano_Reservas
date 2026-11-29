@@ -7,6 +7,7 @@ import { Servicios } from '../../services/servicios';
 import { Usuarios } from '../../services/usuarios';
 import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
+import { formatearFecha } from '../../utils/fechas';
 import { ReservasApi } from '../../services/reservas-api';
 
 
@@ -214,6 +215,56 @@ export class AdministrarReservas implements OnInit {
   nombreCliente(clienteId: string): string {
     const cliente = this.clientes()[clienteId];
     return cliente ? `${cliente.nombre} (${cliente.email})` : 'Cliente';
+  }
+
+  // Describe una reserva con datos legibles en lugar de su ID interno.
+  // "lunes 30 de noviembre, 09:00–10:00 · Ana Pérez · 0991234567"
+  describirReserva(id: string): string {
+    const reserva = this.reservas().find(r => r.id === id);
+
+    if (!reserva) {
+      return 'Reserva no encontrada en la lista';
+    }
+
+    return `${formatearFecha(reserva.fecha)}, ${reserva.horaInicio}–${reserva.horaFin} · ` +
+      this.contactoReserva(reserva);
+  }
+
+  // Reemplaza IDs de reservas y de bloques dentro de un mensaje de diagnóstico.
+  sinIdentificadores(texto: string): string {
+    let resultado = texto;
+
+    for (const reserva of this.reservas()) {
+      if (reserva.id && resultado.includes(reserva.id)) {
+        resultado = resultado.split(reserva.id).join(`(${this.describirReserva(reserva.id)})`);
+      }
+    }
+
+    // Bloques: "cecilia_2026-11-30_0915" -> "bloque de las 09:15"
+    return resultado.replace(
+      /\b[\w-]+_(\d{4}-\d{2}-\d{2})_(\d{2})(\d{2})\b/g,
+      (_c, fecha: string, hh: string, mm: string) => `bloque de las ${hh}:${mm} (${formatearFecha(fecha)})`
+    );
+  }
+
+  // Nombre y teléfono a mostrar según el tipo de cliente de la reserva.
+  contactoReserva(reserva: Reserva): string {
+    if (reserva.tipoCliente === 'INVITADO') {
+      return `${reserva.invitadoNombre || 'Invitado'} · ${reserva.invitadoTelefono ?? ''}`;
+    }
+
+    if (reserva.tipoCliente === 'FICHA') {
+      return `${reserva.clienteNombre || 'Cliente'} · ${reserva.clienteTelefono ?? ''} (sin cuenta)`;
+    }
+
+    const perfil = this.clientes()[reserva.clienteId];
+
+    if (!perfil) {
+      return reserva.clienteNombre || 'Cliente';
+    }
+
+    const contacto = perfil.telefono || perfil.email;
+    return contacto ? `${perfil.nombre} · ${contacto}` : perfil.nombre;
   }
 
   // El admin puede cancelar cualquier reserva confirmada.

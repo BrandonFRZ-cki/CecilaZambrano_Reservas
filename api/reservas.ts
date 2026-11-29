@@ -37,6 +37,12 @@ interface DatosServicio {
   precioDomicilio?: number;
 }
 
+interface DatosCliente {
+  nombre?: string;
+  telefono?: string;
+  rol?: string;
+}
+
 interface DatosReserva {
   clienteId: string;
   recursoId: string;
@@ -149,6 +155,7 @@ function responderError(error: unknown): {
     'FUERA_DE_HORARIO',
     'DATOS_INVALIDOS',
     'SERVICIO_NO_DISPONIBLE',
+    'CLIENTE_NO_EXISTE',
     'RESERVA_NO_CONFIRMADA'
   ].includes(codigo)) {
     return {
@@ -237,10 +244,61 @@ export default async function handler(
         throw new Error('DATOS_INVALIDOS');
       }
 
+      // Reserva hecha por el administrador a nombre de un cliente.
+      const paraTipo = datos.paraTipo;
+      const paraId = texto(datos.paraId, 160);
+      const reservaParaOtro = paraTipo !== undefined;
+
+      if (
+        reservaParaOtro &&
+        (!['REGISTRADO', 'FICHA'].includes(paraTipo) || !paraId || esAnonimo)
+      ) {
+        throw new Error('DATOS_INVALIDOS');
+      }
+
       const reservaRef = db.collection('reservas').doc();
       const servicioRef = db.collection('servicios').doc(servicioId);
 
       const id = await db.runTransaction(async transaccion => {
+        // Datos del cliente para quien se reserva. Por defecto, quien llama.
+        let clienteId = usuario.uid;
+        let datosCliente: Record<string, unknown> = {
+          tipoCliente: esAnonimo ? 'INVITADO' : 'REGISTRADO'
+        };
+
+        if (reservaParaOtro) {
+          // Solo el administrador puede reservar para otra persona (se verifica en el servidor).
+          const perfilLlamador = await transaccion.get(
+            db.collection('usuarios').doc(usuario.uid)
+          );
+
+          if (perfilLlamador.data()?.['rol'] !== 'ADMIN') {
+            throw new Error('NO_AUTORIZADO');
+          }
+
+          const clienteDoc = await transaccion.get(
+            paraTipo === 'FICHA'
+              ? db.collection('clientes').doc(paraId)
+              : db.collection('usuarios').doc(paraId)
+          );
+
+          const cliente = clienteDoc.data() as DatosCliente | undefined;
+
+          if (!clienteDoc.exists || !cliente || cliente.rol === 'ADMIN') {
+            throw new Error('CLIENTE_NO_EXISTE');
+          }
+
+          // Las fichas no tienen cuenta: su clienteId lleva prefijo para no confundirse con un uid.
+          clienteId = paraTipo === 'FICHA' ? `ficha_${paraId}` : paraId;
+          datosCliente = {
+            tipoCliente: paraTipo,
+            clienteNombre: cliente.nombre ?? '',
+            clienteTelefono: cliente.telefono ?? '',
+            creadaPor: usuario.uid,
+            ...(paraTipo === 'FICHA' ? { fichaClienteId: paraId } : {})
+          };
+        }
+
         const servicioDoc = await transaccion.get(servicioRef);
         const servicio = servicioDoc.data() as DatosServicio | undefined;
 
@@ -338,7 +396,7 @@ export default async function handler(
         }
 
         const reserva: Record<string, unknown> = {
-          clienteId: usuario.uid,
+          clienteId,
           servicioId,
           recursoId,
           fecha,
@@ -347,7 +405,7 @@ export default async function handler(
           modalidad,
           precio,
           estado: 'CONFIRMADA',
-          tipoCliente: esAnonimo ? 'INVITADO' : 'REGISTRADO',
+          ...datosCliente,
           creadaEn: new Date()
         };
 
