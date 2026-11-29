@@ -35,7 +35,8 @@
       horarios inconsistentes o superpuestos.
     </p>
 
-    <button type="button" class="boton boton-secundario" [disabled]="auditando()" (click)="ejecutarAuditoria()">
+    <button type="button" class="boton boton-secundario" [disabled]="auditando() || cargando() || !!procesandoId()"
+      (click)="ejecutarAuditoria()">
       {{ auditando() ? 'Analizando...' : 'Auditar reservas' }}
     </button>
 

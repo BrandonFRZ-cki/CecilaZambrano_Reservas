@@ -42,6 +42,23 @@ describe('AdministrarReservas', () => {
   let component: AdministrarReservas;
   let fixture: ComponentFixture<AdministrarReservas>;
 
+
+  it('limpia la auditoría al recargar las reservas', async () => {
+
+    // Ejecutar auditoría.
+    await component.ejecutarAuditoria();
+
+    // Comprobar que existe un resultado.
+    expect(component.resultadoAuditoria()).not.toBeNull();
+
+    // Recargar datos.
+    await component.cargar();
+
+    // El diagnóstico anterior debe desaparecer.
+    expect(component.resultadoAuditoria()).toBeNull();
+  });
+
+
   beforeEach(async () => {
 
     await TestBed.configureTestingModule({

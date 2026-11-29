@@ -65,9 +65,16 @@ export class AdministrarReservas implements OnInit {
     await this.cargar();
   }
 
+
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set('');
+
+    // El diagnóstico anterior deja de ser válido
+    // cuando volvemos a cargar las reservas.
+    this.resultadoAuditoria.set(null);
+    this.errorAuditoria.set('');
+
 
     try {
       const [reservas, servicios, clientes] = await Promise.all([
@@ -91,6 +98,11 @@ export class AdministrarReservas implements OnInit {
   // Comprueba la integridad de las reservas existentes.
   // No crea, modifica ni elimina documentos.
   async ejecutarAuditoria(): Promise<void> {
+
+    if (this.auditando() || this.cargando() || this.procesandoId()) {
+      return;
+    }
+
     this.auditando.set(true);
     this.errorAuditoria.set('');
     this.resultadoAuditoria.set(null);
@@ -194,12 +206,25 @@ export class AdministrarReservas implements OnInit {
     this.error.set('');
 
     try {
+
       await operacion();
 
+      // Actualizar los datos mostrados.
       this.reservas.update(lista =>
-        lista.map(r => (r.id === reserva.id ? { ...r, estado: nuevoEstado } : r))
+        lista.map(r =>
+          r.id === reserva.id
+            ? { ...r, estado: nuevoEstado }
+            : r
+        )
       );
+
+      // El resultado anterior de auditoría
+      // ya no representa necesariamente el estado actual.
+      this.resultadoAuditoria.set(null);
+      this.errorAuditoria.set('');
+
       this.mensaje.set(textoExito);
+
     } catch (error) {
       console.error('Error al actualizar la reserva:', error);
       this.error.set('No se pudo actualizar la reserva.');
