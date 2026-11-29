@@ -1,86 +1,86 @@
 <main class="contenedor">
-    <header>
-        <h1>Administración de reservas</h1>
-        <p>Cecilia Zambrano — Modo demostración</p>
-    </header>
+  <header>
+    <a routerLink="/admin" class="volver">← Volver al panel</a>
+    <h1>Administración de reservas</h1>
+    <p>Consulta, cancela o marca como atendidas las reservas de los clientes.</p>
+  </header>
 
-    <section class="tarjeta">
-        <h2>Nueva reserva</h2>
+  <section class="tarjeta filtros" aria-label="Filtros">
+    <label>
+      Fecha
+      <input type="date" [value]="filtroFecha()" (change)="cambiarFecha($any($event.target).value)" />
+    </label>
 
-        <form (ngSubmit)="crearReserva()">
-            <label for="fecha">Fecha</label>
-            <input id="fecha" type="date" name="fecha" [(ngModel)]="fecha" required />
+    <label>
+      Estado
+      <select [value]="filtroEstado()" (change)="cambiarEstado($any($event.target).value)">
+        <option value="TODOS">Todos</option>
+        <option value="CONFIRMADA">Confirmadas</option>
+        <option value="CANCELADA">Canceladas</option>
+        <option value="ATENDIDA">Atendidas</option>
+      </select>
+    </label>
 
+    <button type="button" class="boton boton-secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+    <button type="button" class="boton boton-secundario" [disabled]="cargando()" (click)="cargar()">Actualizar</button>
+  </section>
 
-            <label for="hora">Hora de inicio</label>
-            <input id="hora" type="time" name="hora" [(ngModel)]="horaInicio" step="900" required />
+  @if (mensaje()) {
+    <p class="exito" role="status">{{ mensaje() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
 
+  <section class="tarjeta">
+    <h2>Reservas ({{ reservasFiltradas().length }})</h2>
 
-
-            <label for="horaFin">Hora de finalización</label>
-
-            <input id="horaFin" type="time" name="horaFin" [value]="calcularHoraFin()" readonly />
-
-
-            <label for="modalidad">Modalidad</label>
-            <select id="modalidad" name="modalidad" [(ngModel)]="modalidad">
-                <option value="CONSULTORIO">Consultorio — $25</option>
-                <option value="DOMICILIO">Domicilio — $30</option>
-            </select>
-
-            <button type="submit">Crear reserva</button>
-        </form>
-
-        @if (mensaje) {
-        <p class="mensaje">{{ mensaje }}</p>
-        }
-    </section>
-
-    <section class="tarjeta">
-        <h2>Reservas registradas ({{ reservas.length }})</h2>
-
-        @if (reservas.length === 0) {
-        <p>No existen reservas en esta demostración.</p>
-        } @else {
-        <div class="tabla-contenedor">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>Horario</th>
-                        <th>Modalidad</th>
-                        <th>Precio</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (reserva of reservas; track reserva.id) {
-                    <tr>
-                        <td>{{ reserva.fecha }}</td>
-                        <td>
-                            {{ reserva.horaInicio }} -
-                            {{ reserva.horaFin }}
-                        </td>
-                        <td>{{ reserva.modalidad }}</td>
-                        <td>${{ reserva.precio }}</td>
-                        <td>{{ reserva.estado }}</td>
-                        <td>
-                            @if (reserva.estado === 'CONFIRMADA') {
-                            <button type="button" class="secundario" (click)="actualizarEstado(reserva)">
-                                Atendida
-                            </button>
-
-                            <button type="button" class="cancelar" (click)="cancelarReserva(reserva)">
-                                Cancelar
-                            </button>
-                            }
-                        </td>
-                    </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        }
-    </section>
+    @if (cargando()) {
+      <p>Cargando reservas...</p>
+    } @else if (reservasFiltradas().length === 0) {
+      <p>No hay reservas con esos filtros.</p>
+    } @else {
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Horario</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Servicio</th>
+              <th scope="col">Modalidad</th>
+              <th scope="col">Precio</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of reservasFiltradas(); track r.id) {
+              <tr>
+                <td>{{ r.fecha }}</td>
+                <td>{{ r.horaInicio }} – {{ r.horaFin }}</td>
+                <td>{{ nombreCliente(r.clienteId) }}</td>
+                <td>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</td>
+                <td>{{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</td>
+                <td>${{ r.precio }}</td>
+                <td><span [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span></td>
+                <td class="acciones">
+                  @if (puedeMarcarAtendida(r)) {
+                    <button type="button" class="atendida" [disabled]="procesandoId() === r.id" (click)="marcarAtendida(r)">
+                      Atendida
+                    </button>
+                  }
+                  @if (puedeCancelar(r)) {
+                    <button type="button" class="cancelar" [disabled]="procesandoId() === r.id" (click)="cancelar(r)">
+                      Cancelar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
 </main>
