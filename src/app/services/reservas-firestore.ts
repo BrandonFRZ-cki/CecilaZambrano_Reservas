@@ -206,7 +206,8 @@ export class ReservasFirestore {
           reservaId: reservaRef.id,
           recursoId: reserva.recursoId,
           fecha: reserva.fecha,
-          horaInicio: referencia.id.slice(-4)
+          horaInicio: referencia.id.slice(-4, -2)
+            + ':' + referencia.id.slice(-2)
         });
       });
 
@@ -222,4 +223,67 @@ export class ReservasFirestore {
   }
 
 
+  async cancelarReservaSegura(reservaId: string): Promise<void> {
+    if (!reservaId.trim()) {
+      throw new Error('El ID de la reserva es obligatorio');
+    }
+
+    const reservaRef = doc(db, 'reservas', reservaId);
+
+    await runTransaction(db, async transaccion => {
+      const snapshot = await transaccion.get(reservaRef);
+
+      if (!snapshot.exists()) {
+        throw new Error('RESERVA_NO_EXISTE');
+      }
+
+      const reserva = snapshot.data() as Reserva;
+
+      if (reserva.estado !== 'CONFIRMADA') {
+        throw new Error('RESERVA_NO_CONFIRMADA');
+      }
+
+      const duracion =
+        this.aMinutos(reserva.horaFin) -
+        this.aMinutos(reserva.horaInicio);
+
+      const bloques = generarBloques(
+        reserva.recursoId,
+        reserva.fecha,
+        reserva.horaInicio,
+        duracion
+      );
+
+      const referencias = bloques.map(id =>
+        doc(db, 'bloquesOcupados', id)
+      );
+
+      // Leer todos los bloques antes de escribir.
+      const documentos = [];
+
+      for (const referencia of referencias) {
+        documentos.push(await transaccion.get(referencia));
+      }
+
+      // Comprobar que los bloques pertenecen a esta reserva.
+      const sonValidos = documentos.every(documento =>
+        documento.exists() &&
+        documento.data()['reservaId'] === reservaId
+      );
+
+      if (!sonValidos) {
+        throw new Error('BLOQUES_INCONSISTENTES');
+      }
+
+      // Conservar la reserva en el historial.
+      transaccion.update(reservaRef, {
+        estado: 'CANCELADA'
+      });
+
+      // Liberar todos los bloques.
+      referencias.forEach(referencia => {
+        transaccion.delete(referencia);
+      });
+    });
+  }
 }
