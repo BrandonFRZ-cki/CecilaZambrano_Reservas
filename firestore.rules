@@ -98,5 +98,19 @@ service cloud.firestore {
 
       allow update: if false;
     }
+
+    // ---------- Bloques ocupados ----------
+    // Cada documento representa 15 minutos de una cita.
+    // No contiene información personal del cliente.
+    match /bloquesOcupados/{bloqueId} {
+
+      // Cualquier visitante puede consultar disponibilidad.
+      allow read: if true;
+
+      // Temporalmente no se permiten escrituras.
+      // Se habilitarán cuando completemos las validaciones
+      // de reservas y cancelaciones.
+      allow create, update, delete: if false;
+    }
   }
 }
