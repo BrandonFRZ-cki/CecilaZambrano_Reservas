@@ -1,3 +1,4 @@
+
 import { Injectable } from '@angular/core';
 import { generarBloques } from '../utils/bloques-horarios';
 
@@ -13,7 +14,6 @@ import {
   writeBatch
 } from 'firebase/firestore';
 
-
 import { db } from '../firebase';
 import { Reserva } from '../models/reserva';
 import { HorarioOcupado } from '../models/horario';
@@ -27,7 +27,10 @@ export class ReservasFirestore {
   private reservasRef = collection(db, 'reservas');
   private ocupadosRef = collection(db, 'horariosOcupados');
 
-  // Obtiene todas las reservas.
+  // =====================================================
+  // 1. CONSULTAR TODAS LAS RESERVAS
+  // =====================================================
+
   // Solo debe utilizarse con permisos administrativos.
   async obtenerReservas(): Promise<Reserva[]> {
     const resultado = await getDocs(this.reservasRef);
@@ -38,9 +41,14 @@ export class ReservasFirestore {
     } as Reserva));
   }
 
-  // Obtiene solo las reservas del cliente indicado.
-  // Las reglas de Firestore exigen que clienteId sea el usuario actual.
-  async obtenerReservasDeCliente(clienteId: string): Promise<Reserva[]> {
+  // =====================================================
+  // 2. CONSULTAR RESERVAS DE UN CLIENTE
+  // =====================================================
+
+  async obtenerReservasDeCliente(
+    clienteId: string
+  ): Promise<Reserva[]> {
+
     const consulta = query(
       this.reservasRef,
       where('clienteId', '==', clienteId)
@@ -54,33 +62,88 @@ export class ReservasFirestore {
     } as Reserva));
   }
 
-  // Obtiene los horarios ocupados de un recurso en una fecha.
-  // No contiene datos de clientes, por eso cualquiera puede leerlos.
+  // =====================================================
+  // 3. CONSULTAR HORARIOS OCUPADOS
+  // =====================================================
+
+  // Consulta el sistema anterior y el nuevo sistema
+  // basado en bloques de 15 minutos.
   async obtenerHorariosOcupados(
     fecha: string,
     recursoId: string
   ): Promise<HorarioOcupado[]> {
-    const consulta = query(
+
+    // Sistema anterior.
+    const consultaAnterior = query(
       this.ocupadosRef,
       where('fecha', '==', fecha),
       where('recursoId', '==', recursoId)
     );
 
-    const resultado = await getDocs(consulta);
+    // Sistema nuevo.
+    const consultaNueva = query(
+      collection(db, 'bloquesOcupados'),
+      where('fecha', '==', fecha),
+      where('recursoId', '==', recursoId)
+    );
 
-    return resultado.docs.map(documento => ({
-      ...documento.data(),
-      id: documento.id
-    } as HorarioOcupado));
+    const [anteriores, nuevos] = await Promise.all([
+      getDocs(consultaAnterior),
+      getDocs(consultaNueva)
+    ]);
+
+    const horariosAnteriores: HorarioOcupado[] =
+      anteriores.docs.map(documento => ({
+        ...documento.data(),
+        id: documento.id
+      } as HorarioOcupado));
+
+    // Convertir cada bloque de 15 minutos
+    // a un intervalo con hora de inicio y fin.
+    const bloquesNuevos: HorarioOcupado[] =
+      nuevos.docs.map(documento => {
+
+        const datos = documento.data();
+        const inicio = datos['horaInicio'] as string;
+
+        const [horas, minutos] = inicio
+          .split(':')
+          .map(Number);
+
+        const fin = horas * 60 + minutos + 15;
+
+        const horaFin =
+          `${String(Math.floor(fin / 60)).padStart(2, '0')}:` +
+          `${String(fin % 60).padStart(2, '0')}`;
+
+        return {
+          id: documento.id,
+          recursoId,
+          fecha,
+          horaInicio: inicio,
+          horaFin
+        };
+      });
+
+    return [...horariosAnteriores, ...bloquesNuevos];
   }
 
-  // Crea la reserva y su horario ocupado en una sola operación (batch):
-  // se guardan los dos documentos o ninguno.
+  // =====================================================
+  // 4. CREAR RESERVA - SISTEMA ANTERIOR
+  // =====================================================
+
+  // Se conserva temporalmente por compatibilidad.
   async crearReserva(
     reserva: Omit<Reserva, 'id'>
   ): Promise<string> {
+
     const reservaRef = doc(this.reservasRef);
-    const ocupadoRef = doc(db, 'horariosOcupados', reservaRef.id);
+
+    const ocupadoRef = doc(
+      db,
+      'horariosOcupados',
+      reservaRef.id
+    );
 
     const ocupado: HorarioOcupado = {
       recursoId: reserva.recursoId,
@@ -90,15 +153,21 @@ export class ReservasFirestore {
     };
 
     const lote = writeBatch(db);
+
     lote.set(reservaRef, reserva);
     lote.set(ocupadoRef, ocupado);
+
     await lote.commit();
 
     return reservaRef.id;
   }
 
-  // Guarda un documento de reserva en Firestore sin registrar el horario ocupado.
-  // Se conserva por compatibilidad; para el flujo de cliente usar crearReserva().
+  // =====================================================
+  // 5. GUARDAR RESERVA SIN BLOQUEAR HORARIO
+  // =====================================================
+
+  // Se conserva por compatibilidad.
+  // No utilizar para confirmar nuevas citas.
   async guardarReserva(
     reserva: Omit<Reserva, 'id'>
   ): Promise<string> {
@@ -111,40 +180,64 @@ export class ReservasFirestore {
     return resultado.id;
   }
 
-  // Actualiza el estado de una reserva existente.
-  // Requiere permisos autorizados en Firestore.
+  // =====================================================
+  // 6. ACTUALIZAR ESTADO
+  // =====================================================
+
   async actualizarEstado(
     reservaId: string,
     estado: Reserva['estado']
   ): Promise<void> {
 
     if (!reservaId.trim()) {
-      throw new Error('El ID de la reserva es obligatorio');
+      throw new Error(
+        'El ID de la reserva es obligatorio'
+      );
     }
 
-    const referencia = doc(db, 'reservas', reservaId);
+    const referencia = doc(
+      db,
+      'reservas',
+      reservaId
+    );
 
     await updateDoc(referencia, { estado });
   }
 
-  // Cancela una reserva sin eliminar su historial
-  // y libera el horario borrando su documento de horario ocupado.
+  // =====================================================
+  // 7. CANCELAR RESERVA - SISTEMA ANTERIOR
+  // =====================================================
+
+  // Se conserva temporalmente por compatibilidad.
   async cancelarReserva(
     reservaId: string
   ): Promise<void> {
 
     if (!reservaId.trim()) {
-      throw new Error('El ID de la reserva es obligatorio');
+      throw new Error(
+        'El ID de la reserva es obligatorio'
+      );
     }
 
     const lote = writeBatch(db);
-    lote.update(doc(db, 'reservas', reservaId), { estado: 'CANCELADA' });
-    lote.delete(doc(db, 'horariosOcupados', reservaId));
+
+    lote.update(
+      doc(db, 'reservas', reservaId),
+      { estado: 'CANCELADA' }
+    );
+
+    lote.delete(
+      doc(db, 'horariosOcupados', reservaId)
+    );
+
     await lote.commit();
   }
 
-  // Obtiene las reservas de una fecha.
-  // Solo para administración: incluye reservas de todos los clientes.
+  // =====================================================
+  // 8. CONSULTAR RESERVAS POR FECHA
+  // =====================================================
+
+  // Solo para administración.
   async obtenerReservasPorFecha(
     fecha: string
   ): Promise<Reserva[]> {
@@ -162,14 +255,19 @@ export class ReservasFirestore {
     } as Reserva));
   }
 
+  // =====================================================
+  // 9. CREAR RESERVA SEGURA
+  // =====================================================
 
+  // Utiliza una transacción para comprobar y
+  // ocupar todos los bloques de 15 minutos.
   async crearReservaSegura(
     reserva: Omit<Reserva, 'id'>
   ): Promise<string> {
 
-    // Obtener los bloques que ocupará la cita.
-    const duracion = this.aMinutos(reserva.horaFin)
-      - this.aMinutos(reserva.horaInicio);
+    const duracion =
+      this.aMinutos(reserva.horaFin) -
+      this.aMinutos(reserva.horaInicio);
 
     const bloques = generarBloques(
       reserva.recursoId,
@@ -186,29 +284,45 @@ export class ReservasFirestore {
 
     await runTransaction(db, async transaccion => {
 
-      // Todas las lecturas se hacen antes de escribir.
+      // Primero comprobar todos los bloques.
       const documentos = [];
 
       for (const referencia of referencias) {
-        documentos.push(await transaccion.get(referencia));
+        documentos.push(
+          await transaccion.get(referencia)
+        );
       }
 
-      if (documentos.some(documento => documento.exists())) {
+      // Si alguno está ocupado, rechazar.
+      if (
+        documentos.some(documento =>
+          documento.exists()
+        )
+      ) {
         throw new Error('HORARIO_OCUPADO');
       }
 
-      // Crear la reserva.
-      transaccion.set(reservaRef, reserva);
+      // Crear reserva.
+      transaccion.set(
+        reservaRef,
+        reserva
+      );
 
-      // Ocupar cada bloque de 15 minutos.
+      // Registrar cada bloque ocupado.
       referencias.forEach(referencia => {
+
+        const horaInicio =
+          referencia.id.slice(-4, -2) +
+          ':' +
+          referencia.id.slice(-2);
+
         transaccion.set(referencia, {
           reservaId: reservaRef.id,
           recursoId: reserva.recursoId,
           fecha: reserva.fecha,
-          horaInicio: referencia.id.slice(-4, -2)
-            + ':' + referencia.id.slice(-2)
+          horaInicio
         });
+
       });
 
     });
@@ -216,22 +330,31 @@ export class ReservasFirestore {
     return reservaRef.id;
   }
 
-  // Convierte HH:mm a minutos.
-  private aMinutos(hora: string): number {
-    const [horas, minutos] = hora.split(':').map(Number);
-    return horas * 60 + minutos;
-  }
+  // =====================================================
+  // 10. CANCELAR RESERVA SEGURA
+  // =====================================================
 
+  async cancelarReservaSegura(
+    reservaId: string
+  ): Promise<void> {
 
-  async cancelarReservaSegura(reservaId: string): Promise<void> {
     if (!reservaId.trim()) {
-      throw new Error('El ID de la reserva es obligatorio');
+      throw new Error(
+        'El ID de la reserva es obligatorio'
+      );
     }
 
-    const reservaRef = doc(db, 'reservas', reservaId);
+    const reservaRef = doc(
+      db,
+      'reservas',
+      reservaId
+    );
 
     await runTransaction(db, async transaccion => {
-      const snapshot = await transaccion.get(reservaRef);
+
+      const snapshot = await transaccion.get(
+        reservaRef
+      );
 
       if (!snapshot.exists()) {
         throw new Error('RESERVA_NO_EXISTE');
@@ -258,24 +381,27 @@ export class ReservasFirestore {
         doc(db, 'bloquesOcupados', id)
       );
 
-      // Leer todos los bloques antes de escribir.
+      // Consultar todos los bloques.
       const documentos = [];
 
       for (const referencia of referencias) {
-        documentos.push(await transaccion.get(referencia));
+        documentos.push(
+          await transaccion.get(referencia)
+        );
       }
 
-      // Comprobar que los bloques pertenecen a esta reserva.
-      const sonValidos = documentos.every(documento =>
-        documento.exists() &&
-        documento.data()['reservaId'] === reservaId
+      // Verificar la propiedad de los bloques.
+      const sonValidos = documentos.every(
+        documento =>
+          documento.exists() &&
+          documento.data()['reservaId'] === reservaId
       );
 
       if (!sonValidos) {
         throw new Error('BLOQUES_INCONSISTENTES');
       }
 
-      // Conservar la reserva en el historial.
+      // Actualizar el estado de la reserva.
       transaccion.update(reservaRef, {
         estado: 'CANCELADA'
       });
@@ -284,6 +410,20 @@ export class ReservasFirestore {
       referencias.forEach(referencia => {
         transaccion.delete(referencia);
       });
+
     });
   }
+
+  // =====================================================
+  // 11. CONVERTIR HORA A MINUTOS
+  // =====================================================
+
+  private aMinutos(hora: string): number {
+    const [horas, minutos] = hora
+      .split(':')
+      .map(Number);
+
+    return horas * 60 + minutos;
+  }
+
 }
