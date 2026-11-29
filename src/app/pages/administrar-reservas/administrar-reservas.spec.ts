@@ -1,5 +1,30 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
 import { AdministrarReservas } from './administrar-reservas';
+import { ReservasFirestore } from '../../services/reservas-firestore';
+import { Servicios } from '../../services/servicios';
+import { Usuarios } from '../../services/usuarios';
+import { Reserva } from '../../models/reserva';
+
+const base: Reserva = {
+  id: 'r1',
+  clienteId: 'c1',
+  servicioId: 's1',
+  recursoId: 'cecilia',
+  fecha: '2030-01-07',
+  horaInicio: '10:00',
+  horaFin: '11:00',
+  modalidad: 'CONSULTORIO',
+  precio: 25,
+  estado: 'CONFIRMADA'
+};
+
+const reservas: Reserva[] = [
+  base,
+  { ...base, id: 'r2', fecha: '2030-01-08', estado: 'CANCELADA' },
+  { ...base, id: 'r3', fecha: '2020-01-07', estado: 'CONFIRMADA' }
+];
 
 describe('AdministrarReservas', () => {
   let component: AdministrarReservas;
@@ -8,14 +33,39 @@ describe('AdministrarReservas', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AdministrarReservas],
+      providers: [
+        provideRouter([]),
+        { provide: ReservasFirestore, useValue: { obtenerReservas: async () => reservas.map(r => ({ ...r })) } },
+        { provide: Servicios, useValue: { obtenerServicios: async () => [{ id: 's1', nombre: 'Masaje' }] } },
+        { provide: Usuarios, useValue: { obtenerUsuarios: async () => ({ c1: { nombre: 'Ana', email: 'ana@test.com', rol: 'CLIENTE' } }) } }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdministrarReservas);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    await component.ngOnInit();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('carga las reservas desde el servicio de Firestore', () => {
+    expect(component.reservas().length).toBe(3);
+    expect(component.nombreCliente('c1')).toBe('Ana (ana@test.com)');
+  });
+
+  it('filtra por fecha y por estado', () => {
+    component.cambiarFecha('2030-01-07');
+    expect(component.reservasFiltradas().map(r => r.id)).toEqual(['r1']);
+
+    component.limpiarFiltros();
+    component.cambiarEstado('CANCELADA');
+    expect(component.reservasFiltradas().map(r => r.id)).toEqual(['r2']);
+  });
+
+  it('solo permite marcar como atendida una reserva que ya terminó', () => {
+    expect(component.puedeMarcarAtendida(reservas[0])).toBe(false); // futura
+    expect(component.puedeMarcarAtendida(reservas[2])).toBe(true);  // pasada
+  });
+
+  it('no permite cancelar una reserva ya cancelada', () => {
+    expect(component.puedeCancelar(reservas[1])).toBe(false);
   });
 });

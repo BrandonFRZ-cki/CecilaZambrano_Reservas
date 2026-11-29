@@ -50,6 +50,11 @@ export class AuthService {
     });
   }
 
+  // ID del usuario en Firebase Authentication. Se usa como clienteId en las reservas.
+  uidActual(): string | null {
+    return auth.currentUser?.uid ?? null;
+  }
+
   // Usado por los guards: espera a que el perfil esté cargado.
   async obtenerPerfil(): Promise<PerfilUsuario | null> {
     await this.listo;

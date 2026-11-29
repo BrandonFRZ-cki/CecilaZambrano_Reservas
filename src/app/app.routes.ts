@@ -26,6 +26,18 @@ export const routes: Routes = [
       import('./pages/panel/panel').then(m => m.Panel)
   },
   {
+    path: 'agendar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/agendar/agendar').then(m => m.Agendar)
+  },
+  {
+    path: 'mis-reservas',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/mis-reservas/mis-reservas').then(m => m.MisReservas)
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     data: { titulo: 'Panel de administración' },

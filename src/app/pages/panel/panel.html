@@ -2,6 +2,15 @@
   <div class="tarjeta formulario">
     <h1>{{ titulo }}</h1>
     <p>Hola, {{ nombre() }}.</p>
+
+    <nav class="menu-panel" aria-label="Opciones del panel">
+      @if (esAdmin()) {
+        <a routerLink="/administrar-reservas" class="boton boton-primario">Administrar reservas</a>
+      } @else {
+        <a routerLink="/agendar" class="boton boton-primario">Agendar cita</a>
+        <a routerLink="/mis-reservas" class="boton boton-secundario">Mis reservas</a>
+      }
+    </nav>
     <button class="boton boton-secundario" type="button" (click)="salir()">
       Cerrar sesión
     </button>

@@ -7,6 +7,11 @@ import { Bloqueo, HorarioAtencion } from '../models/horario';
 const DURACION_MINIMA = 45;
 const DURACION_MAXIMA = 60;
 
+// Datos mínimos para comparar dos citas.
+export type Intervalo =
+  Pick<Reserva, 'fecha' | 'recursoId' | 'horaInicio' | 'horaFin'> &
+  Partial<Pick<Reserva, 'estado'>>;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -107,9 +112,10 @@ export class Reservas {
   }
 
   // Evita reservas con horarios superpuestos.
+  // Acepta reservas completas o horarios ocupados (sin estado).
   verificarDisponibilidad(
-    nuevaReserva: Reserva,
-    reservasExistentes: Reserva[]
+    nuevaReserva: Intervalo,
+    reservasExistentes: Intervalo[]
   ): boolean {
     return !reservasExistentes.some(reserva => {
       if (
@@ -125,6 +131,50 @@ export class Reservas {
         nuevaReserva.horaFin > reserva.horaInicio
       );
     });
+  }
+
+  // Lista las horas de inicio disponibles para un día.
+  // Una hora es válida si la cita es futura, cabe en el horario,
+  // no cae en un bloqueo y no se cruza con otra reserva del recurso.
+  generarHorariosDisponibles(
+    fecha: string,
+    duracionMinutos: number,
+    recursoId: string,
+    horario: HorarioAtencion,
+    bloqueos: Bloqueo[],
+    ocupados: Intervalo[],
+    intervaloMinutos: number,
+    ahora: Date = new Date()
+  ): string[] {
+    const diaSemana = new Date(`${fecha}T00:00:00`).getDay();
+    const dia = horario[diaSemana];
+
+    if (!dia || !dia.abierto) {
+      return [];
+    }
+
+    const disponibles: string[] = [];
+    const apertura = this.aMinutos(dia.inicio);
+    const cierre = this.aMinutos(dia.fin);
+
+    for (let minuto = apertura; minuto + duracionMinutos <= cierre; minuto += intervaloMinutos) {
+      const horaInicio = this.aTexto(minuto);
+      const horaFin = this.calcularHoraFin(horaInicio, duracionMinutos);
+
+      const valida =
+        this.esFutura(fecha, horaInicio, ahora) &&
+        this.estaDentroDeHorario(fecha, horaInicio, horaFin, horario, bloqueos) &&
+        this.verificarDisponibilidad(
+          { fecha, recursoId, horaInicio, horaFin },
+          ocupados
+        );
+
+      if (valida) {
+        disponibles.push(horaInicio);
+      }
+    }
+
+    return disponibles;
   }
 
   private aMinutos(hora: string): number {

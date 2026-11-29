@@ -1,4 +1,3 @@
-
 import { Injectable } from '@angular/core';
 
 import {
@@ -8,20 +7,22 @@ import {
   getDocs,
   query,
   updateDoc,
-  where
+  where,
+  writeBatch
 } from 'firebase/firestore';
-
 
 import { db } from '../firebase';
 import { Reserva } from '../models/reserva';
+import { HorarioOcupado } from '../models/horario';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ReservasFirestore {
 
-  // Referencia a la colección de reservas.
+  // Referencias a las colecciones.
   private reservasRef = collection(db, 'reservas');
+  private ocupadosRef = collection(db, 'horariosOcupados');
 
   // Obtiene todas las reservas.
   // Solo debe utilizarse con permisos administrativos.
@@ -34,11 +35,67 @@ export class ReservasFirestore {
     } as Reserva));
   }
 
+  // Obtiene solo las reservas del cliente indicado.
+  // Las reglas de Firestore exigen que clienteId sea el usuario actual.
+  async obtenerReservasDeCliente(clienteId: string): Promise<Reserva[]> {
+    const consulta = query(
+      this.reservasRef,
+      where('clienteId', '==', clienteId)
+    );
 
-  // Guarda un documento de reserva en Firestore.
-  // No comprueba conflictos de horarios de forma atómica.
-  // Su uso quedará restringido hasta implementar
-  // la confirmación segura de citas en el backend.
+    const resultado = await getDocs(consulta);
+
+    return resultado.docs.map(documento => ({
+      ...documento.data(),
+      id: documento.id
+    } as Reserva));
+  }
+
+  // Obtiene los horarios ocupados de un recurso en una fecha.
+  // No contiene datos de clientes, por eso cualquiera puede leerlos.
+  async obtenerHorariosOcupados(
+    fecha: string,
+    recursoId: string
+  ): Promise<HorarioOcupado[]> {
+    const consulta = query(
+      this.ocupadosRef,
+      where('fecha', '==', fecha),
+      where('recursoId', '==', recursoId)
+    );
+
+    const resultado = await getDocs(consulta);
+
+    return resultado.docs.map(documento => ({
+      ...documento.data(),
+      id: documento.id
+    } as HorarioOcupado));
+  }
+
+  // Crea la reserva y su horario ocupado en una sola operación (batch):
+  // se guardan los dos documentos o ninguno.
+  async crearReserva(
+    reserva: Omit<Reserva, 'id'>
+  ): Promise<string> {
+    const reservaRef = doc(this.reservasRef);
+    const ocupadoRef = doc(db, 'horariosOcupados', reservaRef.id);
+
+    const ocupado: HorarioOcupado = {
+      recursoId: reserva.recursoId,
+      fecha: reserva.fecha,
+      horaInicio: reserva.horaInicio,
+      horaFin: reserva.horaFin
+    };
+
+    const lote = writeBatch(db);
+    lote.set(reservaRef, reserva);
+    lote.set(ocupadoRef, ocupado);
+    await lote.commit();
+
+    return reservaRef.id;
+  }
+
+  // Guarda un documento de reserva en Firestore sin registrar el horario ocupado.
+  // Se conserva por compatibilidad; para el flujo de cliente usar crearReserva().
   async guardarReserva(
     reserva: Omit<Reserva, 'id'>
   ): Promise<string> {
@@ -50,7 +107,6 @@ export class ReservasFirestore {
 
     return resultado.id;
   }
-
 
   // Actualiza el estado de una reserva existente.
   // Requiere permisos autorizados en Firestore.
@@ -68,18 +124,24 @@ export class ReservasFirestore {
     await updateDoc(referencia, { estado });
   }
 
-  // Cancela una reserva sin eliminar su historial.
+  // Cancela una reserva sin eliminar su historial
+  // y libera el horario borrando su documento de horario ocupado.
   async cancelarReserva(
     reservaId: string
   ): Promise<void> {
 
-    await this.actualizarEstado(reservaId, 'CANCELADA');
+    if (!reservaId.trim()) {
+      throw new Error('El ID de la reserva es obligatorio');
+    }
+
+    const lote = writeBatch(db);
+    lote.update(doc(db, 'reservas', reservaId), { estado: 'CANCELADA' });
+    lote.delete(doc(db, 'horariosOcupados', reservaId));
+    await lote.commit();
   }
 
-
-
   // Obtiene las reservas de una fecha.
-  // Requiere permisos de lectura apropiados.
+  // Solo para administración: incluye reservas de todos los clientes.
   async obtenerReservasPorFecha(
     fecha: string
   ): Promise<Reserva[]> {

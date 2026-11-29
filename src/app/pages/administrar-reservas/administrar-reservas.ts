@@ -1,140 +1,163 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
-import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Reservas } from '../../services/reservas';
+import { ReservasFirestore } from '../../services/reservas-firestore';
+import { Servicios } from '../../services/servicios';
+import { Usuarios } from '../../services/usuarios';
+import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
+
+type FiltroEstado = 'TODOS' | Reserva['estado'];
 
 @Component({
   selector: 'app-administrar-reservas',
-  imports: [FormsModule],
+  imports: [RouterLink],
   templateUrl: './administrar-reservas.html',
   styleUrl: './administrar-reservas.css'
 })
-export class AdministrarReservas {
+export class AdministrarReservas implements OnInit {
+  private reglas = inject(Reservas);
+  private reservasFirestore = inject(ReservasFirestore);
+  private serviciosFirestore = inject(Servicios);
+  private usuariosFirestore = inject(Usuarios);
 
-  reservas: Reserva[] = [];
+  // Datos cargados desde Firestore.
+  reservas = signal<Reserva[]>([]);
+  nombresServicios = signal<Record<string, string>>({});
+  clientes = signal<Record<string, PerfilUsuario>>({});
 
-  fecha = '';
-  horaInicio = '10:00';
-  modalidad: 'CONSULTORIO' | 'DOMICILIO' = 'CONSULTORIO';
-  mensaje = '';
+  // Filtros.
+  filtroFecha = signal('');
+  filtroEstado = signal<FiltroEstado>('TODOS');
 
-  // Calcular automáticamente la hora de finalización.
-  calcularHoraFin(): string {
-    if (!this.horaInicio) {
-      return '';
-    }
+  // Estado de la pantalla.
+  cargando = signal(true);
+  procesandoId = signal('');
+  mensaje = signal('');
+  error = signal('');
 
-    const [horas, minutos] = this.horaInicio.split(':').map(Number);
+  // Reservas que cumplen los filtros, ordenadas por fecha y hora.
+  reservasFiltradas = computed(() =>
+    this.reservas()
+      .filter(r => !this.filtroFecha() || r.fecha === this.filtroFecha())
+      .filter(r => this.filtroEstado() === 'TODOS' || r.estado === this.filtroEstado())
+      .sort((a, b) =>
+        `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`)
+      )
+  );
 
-    if (
-      !Number.isInteger(horas) ||
-      !Number.isInteger(minutos) ||
-      horas < 0 || horas > 23 ||
-      minutos < 0 || minutos > 59
-    ) {
-      return '';
-    }
-
-    const total = horas * 60 + minutos + 60;
-
-    if (total >= 1440) {
-      return '';
-    }
-
-    const horaFin = Math.floor(total / 60);
-    const minutoFin = total % 60;
-
-    return `${String(horaFin).padStart(2, '0')}:${String(minutoFin).padStart(2, '0')}`;
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
   }
 
-  // Crear una reserva de demostración.
-  crearReserva(): void {
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set('');
 
-    if (!this.fecha || !this.horaInicio) {
-      this.mensaje = 'Completa la fecha y la hora.';
-      return;
+    try {
+      const [reservas, servicios, clientes] = await Promise.all([
+        this.reservasFirestore.obtenerReservas(),
+        this.serviciosFirestore.obtenerServicios(),
+        this.usuariosFirestore.obtenerUsuarios()
+      ]);
+
+      this.reservas.set(reservas);
+      this.nombresServicios.set(Object.fromEntries(servicios.map(s => [s.id!, s.nombre])));
+      this.clientes.set(clientes);
+    } catch (error) {
+      console.error('Error al cargar reservas:', error);
+      this.error.set('No se pudieron cargar las reservas. Verifica que tu cuenta sea administradora.');
+    } finally {
+      this.cargando.set(false);
     }
+  }
 
-    // Permitir únicamente intervalos de 15 minutos.
-    const minutosInicio = Number(this.horaInicio.split(':')[1]);
+  cambiarFecha(valor: string): void {
+    this.filtroFecha.set(valor);
+  }
 
-    if (!Number.isInteger(minutosInicio) || minutosInicio % 15 !== 0) {
-      this.mensaje = 'Selecciona una hora en intervalos de 15 minutos.';
-      return;
-    }
+  cambiarEstado(valor: string): void {
+    this.filtroEstado.set(valor as FiltroEstado);
+  }
 
-    const horaFin = this.calcularHoraFin();
+  limpiarFiltros(): void {
+    this.filtroFecha.set('');
+    this.filtroEstado.set('TODOS');
+  }
 
-    if (!horaFin) {
-      this.mensaje = 'La hora de finalización no es válida.';
-      return;
-    }
+  nombreCliente(clienteId: string): string {
+    const cliente = this.clientes()[clienteId];
+    return cliente ? `${cliente.nombre} (${cliente.email})` : 'Cliente';
+  }
 
-    // Verificar que la cita no esté en el pasado.
-    if (new Date(`${this.fecha}T${this.horaInicio}:00`) <= new Date()) {
-      this.mensaje = 'Selecciona una fecha y hora futuras.';
-      return;
-    }
+  // El admin puede cancelar cualquier reserva confirmada.
+  puedeCancelar(reserva: Reserva): boolean {
+    return reserva.estado === 'CONFIRMADA';
+  }
 
-    // Horario inicial: lunes a sábado, de 08:00 a 21:00.
-    const diaSemana = new Date(`${this.fecha}T00:00:00`).getDay();
-
-    if (
-      diaSemana === 0 ||
-      this.horaInicio < '08:00' ||
-      horaFin > '21:00'
-    ) {
-      this.mensaje = 'El horario de atención es de lunes a sábado, de 08:00 a 21:00.';
-      return;
-    }
-
-    const nuevaReserva: Reserva = {
-      id: crypto.randomUUID(),
-      clienteId: 'cliente-demostracion',
-      servicioId: 'servicio-demostracion',
-      recursoId: 'cecilia',
-      fecha: this.fecha,
-      horaInicio: this.horaInicio,
-      horaFin,
-      modalidad: this.modalidad,
-      precio: this.modalidad === 'CONSULTORIO' ? 25 : 30,
-      estado: 'CONFIRMADA'
-    };
-
-    // Evitar reservas superpuestas.
-    const ocupada = this.reservas.some(reserva =>
-      reserva.fecha === nuevaReserva.fecha &&
-      reserva.estado !== 'CANCELADA' &&
-      nuevaReserva.horaInicio < reserva.horaFin &&
-      nuevaReserva.horaFin > reserva.horaInicio
+  // Solo se marca como atendida cuando ya terminó su horario.
+  puedeMarcarAtendida(reserva: Reserva): boolean {
+    return (
+      reserva.estado === 'CONFIRMADA' &&
+      !this.reglas.esFutura(reserva.fecha, reserva.horaFin)
     );
-
-    if (ocupada) {
-      this.mensaje = 'Ese horario ya tiene una reserva.';
-      return;
-    }
-
-    this.reservas.push(nuevaReserva);
-    this.mensaje = 'Reserva creada correctamente en la demostración.';
   }
 
-  // Marcar una reserva como atendida.
-  actualizarEstado(reserva: Reserva): void {
-    if (reserva.estado !== 'CONFIRMADA') {
+  async cancelar(reserva: Reserva): Promise<void> {
+    if (!reserva.id || !this.puedeCancelar(reserva)) {
       return;
     }
 
-    reserva.estado = 'ATENDIDA';
-    this.mensaje = 'Estado actualizado en la demostración.';
+    if (!confirm(`¿Cancelar la reserva del ${reserva.fecha} a las ${reserva.horaInicio}?`)) {
+      return;
+    }
+
+    await this.ejecutar(
+      reserva,
+      () => this.reservasFirestore.cancelarReserva(reserva.id!),
+      'CANCELADA',
+      'Reserva cancelada. El horario quedó libre.'
+    );
   }
 
-  // Cancelar una reserva.
-  cancelarReserva(reserva: Reserva): void {
-    if (reserva.estado !== 'CONFIRMADA') {
+  async marcarAtendida(reserva: Reserva): Promise<void> {
+    if (!reserva.id || !this.puedeMarcarAtendida(reserva)) {
       return;
     }
 
-    reserva.estado = 'CANCELADA';
-    this.mensaje = 'Reserva cancelada en la demostración.';
+    // La reserva atendida conserva su horario ocupado (historial).
+    await this.ejecutar(
+      reserva,
+      () => this.reservasFirestore.actualizarEstado(reserva.id!, 'ATENDIDA'),
+      'ATENDIDA',
+      'Reserva marcada como atendida.'
+    );
+  }
+
+  // Ejecuta la operación en Firestore y actualiza la lista local.
+  private async ejecutar(
+    reserva: Reserva,
+    operacion: () => Promise<void>,
+    nuevoEstado: Reserva['estado'],
+    textoExito: string
+  ): Promise<void> {
+    this.procesandoId.set(reserva.id!);
+    this.mensaje.set('');
+    this.error.set('');
+
+    try {
+      await operacion();
+
+      this.reservas.update(lista =>
+        lista.map(r => (r.id === reserva.id ? { ...r, estado: nuevoEstado } : r))
+      );
+      this.mensaje.set(textoExito);
+    } catch (error) {
+      console.error('Error al actualizar la reserva:', error);
+      this.error.set('No se pudo actualizar la reserva.');
+    } finally {
+      this.procesandoId.set('');
+    }
   }
 }
