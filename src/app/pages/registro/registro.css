@@ -1,0 +1,34 @@
+
+.acceso-google {
+  width: 100%;
+  margin-top: 20px;
+  text-align: center;
+}
+
+.acceso-google p {
+  color: #66736a;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.boton-google {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  background: #ffffff;
+  color: #26352b;
+  border: 1px solid #cbd5cc;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-google:hover {
+  background: #f2f6f0;
+}
+
+.boton-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
