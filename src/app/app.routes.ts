@@ -1,5 +1,6 @@
-
 import { Routes } from '@angular/router';
+
+import { adminGuard, authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -19,18 +20,21 @@ export const routes: Routes = [
   },
   {
     path: 'cliente',
+    canActivate: [authGuard],
     data: { titulo: 'Panel de cliente' },
     loadComponent: () =>
       import('./pages/panel/panel').then(m => m.Panel)
   },
   {
     path: 'admin',
+    canActivate: [adminGuard],
     data: { titulo: 'Panel de administración' },
     loadComponent: () =>
       import('./pages/panel/panel').then(m => m.Panel)
   },
   {
     path: 'administrar-reservas',
+    canActivate: [adminGuard],
     loadComponent: () =>
       import('./pages/administrar-reservas/administrar-reservas')
         .then(m => m.AdministrarReservas)
