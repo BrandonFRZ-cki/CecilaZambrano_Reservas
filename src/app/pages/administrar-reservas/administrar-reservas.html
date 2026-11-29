@@ -1,0 +1,86 @@
+<main class="contenedor">
+    <header>
+        <h1>Administración de reservas</h1>
+        <p>Cecilia Zambrano — Modo demostración</p>
+    </header>
+
+    <section class="tarjeta">
+        <h2>Nueva reserva</h2>
+
+        <form (ngSubmit)="crearReserva()">
+            <label for="fecha">Fecha</label>
+            <input id="fecha" type="date" name="fecha" [(ngModel)]="fecha" required />
+
+
+            <label for="hora">Hora de inicio</label>
+            <input id="hora" type="time" name="hora" [(ngModel)]="horaInicio" step="900" required />
+
+
+
+            <label for="horaFin">Hora de finalización</label>
+
+            <input id="horaFin" type="time" name="horaFin" [value]="calcularHoraFin()" readonly />
+
+
+            <label for="modalidad">Modalidad</label>
+            <select id="modalidad" name="modalidad" [(ngModel)]="modalidad">
+                <option value="CONSULTORIO">Consultorio — $25</option>
+                <option value="DOMICILIO">Domicilio — $30</option>
+            </select>
+
+            <button type="submit">Crear reserva</button>
+        </form>
+
+        @if (mensaje) {
+        <p class="mensaje">{{ mensaje }}</p>
+        }
+    </section>
+
+    <section class="tarjeta">
+        <h2>Reservas registradas ({{ reservas.length }})</h2>
+
+        @if (reservas.length === 0) {
+        <p>No existen reservas en esta demostración.</p>
+        } @else {
+        <div class="tabla-contenedor">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Horario</th>
+                        <th>Modalidad</th>
+                        <th>Precio</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (reserva of reservas; track reserva.id) {
+                    <tr>
+                        <td>{{ reserva.fecha }}</td>
+                        <td>
+                            {{ reserva.horaInicio }} -
+                            {{ reserva.horaFin }}
+                        </td>
+                        <td>{{ reserva.modalidad }}</td>
+                        <td>${{ reserva.precio }}</td>
+                        <td>{{ reserva.estado }}</td>
+                        <td>
+                            @if (reserva.estado === 'CONFIRMADA') {
+                            <button type="button" class="secundario" (click)="actualizarEstado(reserva)">
+                                Atendida
+                            </button>
+
+                            <button type="button" class="cancelar" (click)="cancelarReserva(reserva)">
+                                Cancelar
+                            </button>
+                            }
+                        </td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+</main>
