@@ -14,7 +14,7 @@ function appAdmin() {
     return getApps()[0];
   }
 
-  const json = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const json = process.env['FIREBASE_SERVICE_ACCOUNT_JSON'];
 
   if (json) {
     return initializeApp({
@@ -27,6 +27,23 @@ function appAdmin() {
   return initializeApp({
     credential: applicationDefault()
   });
+}
+
+// Forma de los documentos que lee la API (Firestore los devuelve sin tipo).
+interface DatosServicio {
+  activo?: boolean;
+  duracionMinutos?: number;
+  precioConsultorio?: number;
+  precioDomicilio?: number;
+}
+
+interface DatosReserva {
+  clienteId: string;
+  recursoId: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  estado: string;
 }
 
 function aMinutos(hora: string): number {
@@ -215,7 +232,7 @@ export default async function handler(
 
       const id = await db.runTransaction(async transaccion => {
         const servicioDoc = await transaccion.get(servicioRef);
-        const servicio = servicioDoc.data();
+        const servicio = servicioDoc.data() as DatosServicio | undefined;
 
         if (!servicioDoc.exists || !servicio?.activo) {
           throw new Error('SERVICIO_NO_DISPONIBLE');
@@ -257,7 +274,7 @@ export default async function handler(
         );
 
         for (const documento of anteriores.docs) {
-          const reservaAnterior = documento.data();
+          const reservaAnterior = documento.data() as DatosReserva;
 
           if (
             reservaAnterior.estado !== 'CONFIRMADA' &&
@@ -382,7 +399,7 @@ export default async function handler(
           throw new Error('RESERVA_NO_EXISTE');
         }
 
-        const reserva = snapshot.data()!;
+        const reserva = snapshot.data() as DatosReserva;
 
         const adminSnapshot = await transaccion.get(
           db.collection('usuarios').doc(usuario.uid)
@@ -390,7 +407,7 @@ export default async function handler(
 
         const esAdmin =
           usuario.firebase.sign_in_provider !== 'anonymous' &&
-          adminSnapshot.data()?.rol === 'ADMIN';
+          adminSnapshot.data()?.['rol'] === 'ADMIN';
 
         if (
           !esAdmin &&
@@ -435,7 +452,7 @@ export default async function handler(
         if (
           snapshots.some(snapshot =>
             snapshot.exists &&
-            snapshot.data()?.reservaId !== reservaId
+            snapshot.data()?.['reservaId'] !== reservaId
           )
         ) {
           throw new Error('HORARIO_OCUPADO');
