@@ -1,9 +1,23 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+
+import { AuthService } from '../../services/auth';
 
 @Component({
-  imports: [],
   selector: 'app-panel',
-  styleUrl: './panel.css',
   templateUrl: './panel.html',
+  styleUrl: './panel.css'
 })
-export class Panel {}
+export class Panel {
+  private ruta = inject(ActivatedRoute);
+  private router = inject(Router);
+  private auth = inject(AuthService);
+
+  titulo: string = this.ruta.snapshot.data['titulo'];
+  nombre = this.auth.perfilActual()?.nombre ?? '';
+
+  async salir() {
+    await this.auth.cerrarSesion();
+    await this.router.navigateByUrl('/');
+  }
+}
