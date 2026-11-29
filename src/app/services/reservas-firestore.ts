@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { generarBloques } from '../utils/bloques-horarios';
 
 import {
   addDoc,
@@ -6,10 +7,12 @@ import {
   doc,
   getDocs,
   query,
+  runTransaction,
   updateDoc,
   where,
   writeBatch
 } from 'firebase/firestore';
+
 
 import { db } from '../firebase';
 import { Reserva } from '../models/reserva';
@@ -158,4 +161,65 @@ export class ReservasFirestore {
       id: documento.id
     } as Reserva));
   }
+
+
+  async crearReservaSegura(
+    reserva: Omit<Reserva, 'id'>
+  ): Promise<string> {
+
+    // Obtener los bloques que ocupará la cita.
+    const duracion = this.aMinutos(reserva.horaFin)
+      - this.aMinutos(reserva.horaInicio);
+
+    const bloques = generarBloques(
+      reserva.recursoId,
+      reserva.fecha,
+      reserva.horaInicio,
+      duracion
+    );
+
+    const reservaRef = doc(this.reservasRef);
+
+    const referencias = bloques.map(id =>
+      doc(db, 'bloquesOcupados', id)
+    );
+
+    await runTransaction(db, async transaccion => {
+
+      // Todas las lecturas se hacen antes de escribir.
+      const documentos = [];
+
+      for (const referencia of referencias) {
+        documentos.push(await transaccion.get(referencia));
+      }
+
+      if (documentos.some(documento => documento.exists())) {
+        throw new Error('HORARIO_OCUPADO');
+      }
+
+      // Crear la reserva.
+      transaccion.set(reservaRef, reserva);
+
+      // Ocupar cada bloque de 15 minutos.
+      referencias.forEach(referencia => {
+        transaccion.set(referencia, {
+          reservaId: reservaRef.id,
+          recursoId: reserva.recursoId,
+          fecha: reserva.fecha,
+          horaInicio: referencia.id.slice(-4)
+        });
+      });
+
+    });
+
+    return reservaRef.id;
+  }
+
+  // Convierte HH:mm a minutos.
+  private aMinutos(hora: string): number {
+    const [horas, minutos] = hora.split(':').map(Number);
+    return horas * 60 + minutos;
+  }
+
+
 }
