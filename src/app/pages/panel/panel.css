@@ -1,0 +1,7 @@
+
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.menu-panel .boton { text-align: center; }

@@ -132,4 +132,34 @@ describe('Servicio de reservas', () => {
       ).toBe(false);
     });
   });
+  describe('horarios disponibles', () => {
+    const ahora = new Date('2026-11-29T12:00:00');
+    const generar = (ocupados: Reserva[], fecha = '2026-12-01') =>
+      servicioReservas.generarHorariosDisponibles(
+        fecha, 60, 'cecilia', HORARIO_INICIAL, [], ocupados, 15, ahora
+      );
+
+    it('ofrece horarios cada 15 minutos hasta que la cita quepa antes del cierre', () => {
+      const horarios = generar([]);
+      expect(horarios[0]).toBe('08:00');
+      expect(horarios[1]).toBe('08:15');
+      expect(horarios.at(-1)).toBe('20:00');
+    });
+
+    it('quita los horarios que se cruzan con una reserva existente', () => {
+      const horarios = generar([reservaBase]); // 10:00 - 11:00
+      expect(horarios).toContain('09:00');
+      expect(horarios).not.toContain('09:15');
+      expect(horarios).not.toContain('10:45');
+      expect(horarios).toContain('11:00');
+    });
+
+    it('no ofrece horarios en domingo', () => {
+      expect(generar([], '2026-12-06')).toEqual([]);
+    });
+
+    it('no ofrece horarios en el pasado', () => {
+      expect(generar([], '2026-11-28')).toEqual([]);
+    });
+  });
 });

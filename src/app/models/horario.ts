@@ -16,6 +16,23 @@ export interface Bloqueo {
   motivo?: string;
 }
 
+// Horario ocupado por una reserva activa. Se guarda en la colección
+// 'horariosOcupados' con el mismo ID de la reserva y SIN datos del cliente,
+// para que cualquier usuario pueda ver la disponibilidad sin leer reservas ajenas.
+export interface HorarioOcupado {
+  id?: string;
+  recursoId: string;
+  fecha: string;      // "YYYY-MM-DD"
+  horaInicio: string; // "HH:mm"
+  horaFin: string;    // "HH:mm"
+}
+
+// Único recurso reservable en Fase I: la terapeuta.
+export const RECURSO_PRINCIPAL = 'cecilia';
+
+// Separación entre los horarios que se ofrecen al cliente, en minutos.
+export const INTERVALO_MINUTOS = 15;
+
 // Horario inicial: lunes a sábado de 08:00 a 21:00. Domingo cerrado.
 export const HORARIO_INICIAL: HorarioAtencion = {
   0: { abierto: false, inicio: '08:00', fin: '21:00' },

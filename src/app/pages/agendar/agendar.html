@@ -1,0 +1,107 @@
+<main class="pagina">
+  <header class="encabezado">
+    <a routerLink="/cliente" class="volver">← Volver al panel</a>
+    <h1>Agendar cita</h1>
+    <p>Lunes a sábado, de 08:00 a 21:00.</p>
+  </header>
+
+  <section class="tarjeta paso" aria-labelledby="paso-servicio">
+    <h2 id="paso-servicio">1. Elige el servicio</h2>
+
+    @if (cargandoServicios()) {
+      <p>Cargando servicios...</p>
+    } @else if (servicios().length === 0) {
+      <p>No hay servicios disponibles por ahora.</p>
+    } @else {
+      <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
+        @for (s of servicios(); track s.id) {
+          <button
+            type="button"
+            class="opcion"
+            role="radio"
+            [attr.aria-checked]="servicioId() === s.id"
+            [class.seleccionada]="servicioId() === s.id"
+            (click)="elegirServicio(s.id!)">
+            <strong>{{ s.nombre }}</strong>
+            <span>{{ s.descripcion }}</span>
+            <span class="detalle">
+              {{ s.duracionMinutos }} min · Consultorio ${{ s.precioConsultorio }} · Domicilio ${{ s.precioDomicilio }}
+            </span>
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  @if (servicio()) {
+    <section class="tarjeta paso" aria-labelledby="paso-fecha">
+      <h2 id="paso-fecha">2. Modalidad y fecha</h2>
+
+      <div class="campos">
+        <label>
+          Modalidad
+          <select [value]="modalidad()" (change)="elegirModalidad($any($event.target).value)">
+            <option value="CONSULTORIO">Consultorio — ${{ servicio()!.precioConsultorio }}</option>
+            <option value="DOMICILIO">Domicilio — ${{ servicio()!.precioDomicilio }}</option>
+          </select>
+        </label>
+
+        <label>
+          Fecha
+          <input
+            type="date"
+            [min]="hoy"
+            [value]="fecha()"
+            (change)="elegirFecha($any($event.target).value)" />
+        </label>
+      </div>
+    </section>
+  }
+
+  @if (servicio() && fecha()) {
+    <section class="tarjeta paso" aria-labelledby="paso-hora">
+      <h2 id="paso-hora">3. Elige la hora</h2>
+
+      @if (cargandoHorarios()) {
+        <p>Consultando disponibilidad...</p>
+      } @else if (horarios().length === 0) {
+        <p>No hay horarios disponibles ese día. Prueba con otra fecha (los domingos no se atiende).</p>
+      } @else {
+        <div class="horas" role="radiogroup" aria-labelledby="paso-hora">
+          @for (h of horarios(); track h) {
+            <button
+              type="button"
+              class="hora"
+              role="radio"
+              [attr.aria-checked]="hora() === h"
+              [class.seleccionada]="hora() === h"
+              (click)="elegirHora(h)">
+              {{ h }}
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (hora()) {
+    <section class="tarjeta paso resumen" aria-labelledby="paso-resumen">
+      <h2 id="paso-resumen">4. Confirma tu reserva</h2>
+      <dl>
+        <dt>Servicio</dt><dd>{{ servicio()!.nombre }}</dd>
+        <dt>Fecha</dt><dd>{{ fecha() }}</dd>
+        <dt>Horario</dt><dd>{{ hora() }} – {{ horaFin() }}</dd>
+        <dt>Modalidad</dt><dd>{{ modalidad() === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</dd>
+        <dt>Precio</dt><dd>${{ precio() }}</dd>
+      </dl>
+
+      <button class="boton boton-primario" type="button" [disabled]="guardando()" (click)="confirmar()">
+        {{ guardando() ? 'Guardando...' : 'Confirmar reserva' }}
+      </button>
+    </section>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</main>
