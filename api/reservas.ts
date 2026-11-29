@@ -112,6 +112,16 @@ function responderError(error: unknown): {
     ? error.message
     : 'ERROR_INTERNO';
 
+  // Token inválido, vencido o revocado (errores de Firebase Auth).
+  const codigoFirebase = (error as { code?: unknown })?.code;
+
+  if (typeof codigoFirebase === 'string' && codigoFirebase.startsWith('auth/')) {
+    return {
+      status: 401,
+      mensaje: 'Tu sesión no es válida o expiró. Vuelve a iniciar sesión.'
+    };
+  }
+
   if (codigo === 'HORARIO_OCUPADO') {
     return {
       status: 409,
