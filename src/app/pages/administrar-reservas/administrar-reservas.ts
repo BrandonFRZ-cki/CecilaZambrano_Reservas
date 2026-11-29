@@ -15,6 +15,13 @@ import {
 } from '../../utils/auditoria-reservas';
 
 
+import {
+  prepararMigracionBloques,
+  PlanMigracion
+} from '../../utils/migracion-bloques';
+
+
+
 type FiltroEstado = 'TODOS' | Reserva['estado'];
 
 @Component({
@@ -51,6 +58,13 @@ export class AdministrarReservas implements OnInit {
   errorAuditoria = signal('');
 
 
+  // Estado de la vista previa de migración.
+  preparandoMigracion = signal(false);
+  planMigracion = signal<PlanMigracion | null>(null);
+  errorMigracion = signal('');
+
+
+
   // Reservas que cumplen los filtros, ordenadas por fecha y hora.
   reservasFiltradas = computed(() =>
     this.reservas()
@@ -74,6 +88,11 @@ export class AdministrarReservas implements OnInit {
     // cuando volvemos a cargar las reservas.
     this.resultadoAuditoria.set(null);
     this.errorAuditoria.set('');
+
+
+    this.planMigracion.set(null);
+    this.errorMigracion.set('');
+
 
 
     try {
@@ -130,6 +149,49 @@ export class AdministrarReservas implements OnInit {
       this.auditando.set(false);
     }
   }
+
+
+  // Genera una vista previa sin modificar Firebase.
+  async prepararVistaMigracion(): Promise<void> {
+    if (
+      this.preparandoMigracion() ||
+      this.auditando() ||
+      this.cargando() ||
+      !!this.procesandoId()
+    ) {
+      return;
+    }
+
+    this.preparandoMigracion.set(true);
+    this.errorMigracion.set('');
+    this.planMigracion.set(null);
+
+    try {
+      const [reservas, ocupaciones] = await Promise.all([
+        this.reservasFirestore.obtenerReservas(),
+        this.reservasFirestore.obtenerOcupacionesParaAuditoria()
+      ]);
+
+      // Vista preliminar: todavía NO se han consultado
+      // los documentos existentes en bloquesOcupados.
+      const plan = prepararMigracionBloques(
+        reservas,
+        ocupaciones
+      );
+
+      this.planMigracion.set(plan);
+
+    } catch (error) {
+      console.error('Error al preparar migración:', error);
+
+      this.errorMigracion.set(
+        'No se pudo preparar la vista previa de migración.'
+      );
+    } finally {
+      this.preparandoMigracion.set(false);
+    }
+  }
+
 
 
   cambiarFecha(valor: string): void {
@@ -220,10 +282,16 @@ export class AdministrarReservas implements OnInit {
 
       // El resultado anterior de auditoría
       // ya no representa necesariamente el estado actual.
+
       this.resultadoAuditoria.set(null);
       this.errorAuditoria.set('');
 
+      // Invalidar también la vista previa de migración.
+      this.planMigracion.set(null);
+      this.errorMigracion.set('');
+
       this.mensaje.set(textoExito);
+
 
     } catch (error) {
       console.error('Error al actualizar la reserva:', error);

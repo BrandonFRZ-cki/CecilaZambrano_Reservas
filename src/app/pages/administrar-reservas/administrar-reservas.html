@@ -116,6 +116,124 @@
   </section>
 
 
+  <section class="tarjeta" aria-labelledby="titulo-migracion">
+
+    <h2 id="titulo-migracion">
+      Vista previa de migración
+    </h2>
+
+    <p>
+      Analiza las reservas confirmadas y calcula los
+      bloques de 15 minutos necesarios para migrarlas.
+      Esta operación no modifica Firebase.
+    </p>
+
+    <button type="button" class="boton boton-secundario" [disabled]="
+      preparandoMigracion() ||
+      auditando() ||
+      cargando() ||
+      !!procesandoId()
+    " (click)="prepararVistaMigracion()">
+
+      {{
+      preparandoMigracion()
+      ? 'Preparando...'
+      : 'Preparar vista previa'
+      }}
+    </button>
+
+    @if (errorMigracion()) {
+    <p class="error" role="alert">
+      {{ errorMigracion() }}
+    </p>
+    }
+
+    @if (planMigracion(); as plan) {
+
+    <h3>Resultado preliminar</h3>
+
+    <p>
+      Estado:
+      <strong>
+        {{ plan.apto ? 'Sin errores detectados' : 'Bloqueado' }}
+      </strong>
+    </p>
+
+    <ul>
+      <li>
+        Reservas confirmadas analizadas:
+        {{ plan.reservasAnalizadas }}
+      </li>
+
+      <li>
+        Bloques preparados:
+        {{ plan.bloques.length }}
+      </li>
+
+      <li>
+        Errores encontrados:
+        {{ plan.errores.length }}
+      </li>
+    </ul>
+
+    <p>
+      Pendiente: comprobar bloques existentes, reservas
+      atendidas y la consistencia de los datos antes
+      de autorizar cualquier migración.
+    </p>
+
+    @if (!plan.apto) {
+    <h4>Problemas detectados</h4>
+
+    <ul>
+      @for (error of plan.errores; track $index) {
+      <li>{{ error }}</li>
+      }
+    </ul>
+    }
+
+    @if (plan.apto && plan.bloques.length > 0) {
+
+    <h4>Bloques propuestos</h4>
+
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID del bloque</th>
+            <th scope="col">Reserva</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Hora</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (bloque of plan.bloques; track bloque.id) {
+          <tr>
+            <td>{{ bloque.id }}</td>
+            <td>{{ bloque.reservaId }}</td>
+            <td>{{ bloque.fecha }}</td>
+            <td>{{ bloque.horaInicio }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    }
+
+    @if (plan.apto && plan.bloques.length === 0) {
+    <p>
+      No se encontraron reservas confirmadas
+      pendientes de preparar en esta vista previa.
+    </p>
+    }
+    }
+
+  </section>
+
+
+
   @if (mensaje()) {
   <p class="exito" role="status">{{ mensaje() }}</p>
   }

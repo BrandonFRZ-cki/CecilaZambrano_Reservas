@@ -176,4 +176,37 @@ describe('AdministrarReservas', () => {
     expect(component.errorAuditoria()).toBe('');
   });
 
+
+  it('prepara la vista previa y detecta ocupaciones faltantes', async () => {
+    await component.prepararVistaMigracion();
+
+    const plan = component.planMigracion();
+
+    expect(plan).not.toBeNull();
+    expect(plan!.reservasAnalizadas).toBe(2);
+
+    // r3 es una reserva confirmada sin ocupación.
+    expect(plan!.apto).toBe(false);
+    expect(plan!.bloques).toEqual([]);
+
+    expect(
+      plan!.errores.some(error =>
+        error.includes('r3')
+      )
+    ).toBe(true);
+
+    expect(component.errorMigracion()).toBe('');
+  });
+
+  it('limpia la vista previa al actualizar reservas', async () => {
+    await component.prepararVistaMigracion();
+
+    expect(component.planMigracion()).not.toBeNull();
+
+    await component.cargar();
+
+    expect(component.planMigracion()).toBeNull();
+  });
+
+
 });
