@@ -1,116 +1,96 @@
+
 rules_version = '2';
 
-// Reglas de seguridad de Cloud Firestore - Cecilia Zambrano Reservas (Fase I).
-// Ocultar botones en Angular no protege los datos: estas reglas son la protección real.
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // ---------- Funciones de apoyo ----------
 
     function logueado() {
       return request.auth != null;
     }
 
-    function esAdmin() {
+    function noAnonimo() {
       return logueado()
-        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol == 'ADMIN';
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
-    // Solo cambia el campo indicado.
+    function esAdmin() {
+      return noAnonimo()
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'ADMIN';
+    }
+
     function soloCambia(campos) {
-      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+      return request.resource.data
+        .diff(resource.data)
+        .affectedKeys()
+        .hasOnly(campos);
     }
 
-    // ---------- Usuarios ----------
-    // Cada usuario lee y crea solo su propio perfil.
-    // El registro público siempre crea CLIENTE. El rol ADMIN se asigna
-    // manualmente desde la consola de Firebase (procedimiento controlado).
+    // Usuarios registrados.
     match /usuarios/{uid} {
-      allow read: if logueado() && (request.auth.uid == uid || esAdmin());
-      allow create: if logueado()
-        && request.auth.uid == uid
-        && request.resource.data.rol == 'CLIENTE';
-      // Puede editar sus datos, pero nunca cambiar su rol.
-      allow update: if logueado()
-        && request.auth.uid == uid
-        && request.resource.data.rol == resource.data.rol;
-      allow delete: if false;
-    }
 
-    // ---------- Servicios ----------
-    // El catálogo es público; solo el administrador lo modifica.
-    match /servicios/{servicioId} {
-      allow read: if true;
-      allow create, update: if esAdmin();
-      // Los servicios con historial se desactivan, no se eliminan.
-      allow delete: if false;
-    }
-
-    // ---------- Reservas ----------
-    // Contienen datos del cliente: solo las ve su dueño o el administrador.
-    match /reservas/{reservaId} {
-      allow read: if logueado()
-        && (resource.data.clienteId == request.auth.uid || esAdmin());
-
-      // El cliente crea reservas a su nombre, siempre CONFIRMADA,
-      // para un servicio activo y junto con su horario ocupado (mismo batch).
-      allow create: if logueado()
-        && request.resource.data.clienteId == request.auth.uid
-        && request.resource.data.estado == 'CONFIRMADA'
-        && get(/databases/$(database)/documents/servicios/$(request.resource.data.servicioId)).data.activo == true
-        && existsAfter(/databases/$(database)/documents/horariosOcupados/$(reservaId));
-
-      // Cliente: solo puede cancelar su propia reserva confirmada.
-      // Admin: puede cancelar o marcar como atendida una reserva confirmada.
-      // CANCELADA y ATENDIDA son estados finales.
-      allow update: if logueado()
-        && resource.data.estado == 'CONFIRMADA'
-        && soloCambia(['estado'])
+      allow read: if noAnonimo()
         && (
-          (resource.data.clienteId == request.auth.uid
-            && request.resource.data.estado == 'CANCELADA')
-          || (esAdmin()
-            && request.resource.data.estado in ['CANCELADA', 'ATENDIDA'])
+          request.auth.uid == uid ||
+          esAdmin()
         );
 
-      // Las reservas nunca se borran: se conserva el historial.
+      allow create: if noAnonimo()
+        && request.auth.uid == uid
+        && request.resource.data.rol == 'CLIENTE';
+
+      allow update: if noAnonimo()
+        && request.auth.uid == uid
+        && request.resource.data.rol == resource.data.rol;
+
       allow delete: if false;
     }
 
-    // ---------- Horarios ocupados ----------
-    // Copia de la ocupación SIN datos del cliente (mismo ID que la reserva).
-    // Permite mostrar la disponibilidad a cualquiera sin exponer reservas ajenas.
-    match /horariosOcupados/{reservaId} {
+    // Catálogo de servicios.
+    match /servicios/{servicioId} {
+
       allow read: if true;
 
-      // Solo se crea junto con la reserva del mismo usuario y con las mismas horas.
-      allow create: if logueado()
-        && getAfter(/databases/$(database)/documents/reservas/$(reservaId)).data.clienteId == request.auth.uid
-        && getAfter(/databases/$(database)/documents/reservas/$(reservaId)).data.fecha == request.resource.data.fecha
-        && getAfter(/databases/$(database)/documents/reservas/$(reservaId)).data.horaInicio == request.resource.data.horaInicio
-        && getAfter(/databases/$(database)/documents/reservas/$(reservaId)).data.horaFin == request.resource.data.horaFin
-        && getAfter(/databases/$(database)/documents/reservas/$(reservaId)).data.recursoId == request.resource.data.recursoId;
+      allow create, update: if esAdmin();
 
-      // Se borra al cancelar (libera el horario): dueño de la reserva o admin.
-      allow delete: if logueado()
-        && (get(/databases/$(database)/documents/reservas/$(reservaId)).data.clienteId == request.auth.uid
-          || esAdmin());
-
-      allow update: if false;
+      allow delete: if false;
     }
 
-    // ---------- Bloques ocupados ----------
-    // Cada documento representa 15 minutos de una cita.
-    // No contiene información personal del cliente.
-    match /bloquesOcupados/{bloqueId} {
+    // Reservas privadas.
+    match /reservas/{reservaId} {
 
-      // Cualquier visitante puede consultar disponibilidad.
+      allow read: if logueado()
+        && (
+          resource.data.clienteId == request.auth.uid ||
+          esAdmin()
+        );
+
+      // Se crean y cancelan mediante la API.
+      allow create, delete: if false;
+
+      // El administrador puede marcar como atendida.
+      allow update: if esAdmin()
+        && resource.data.estado == 'CONFIRMADA'
+        && request.resource.data.estado == 'ATENDIDA'
+        && soloCambia(['estado']);
+    }
+
+    // Ocupaciones del sistema anterior.
+    match /horariosOcupados/{reservaId} {
+
       allow read: if true;
 
-      // Temporalmente no se permiten escrituras.
-      // Se habilitarán cuando completemos las validaciones
-      // de reservas y cancelaciones.
       allow create, update, delete: if false;
     }
+
+    // Bloques nuevos de 15 minutos.
+    match /bloquesOcupados/{bloqueId} {
+
+      allow read: if true;
+
+      allow create, update, delete: if false;
+    }
+
   }
 }

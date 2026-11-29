@@ -268,7 +268,13 @@
           <tr>
             <td>{{ r.fecha }}</td>
             <td>{{ r.horaInicio }} – {{ r.horaFin }}</td>
-            <td>{{ nombreCliente(r.clienteId) }}</td>
+            <td>
+              {{
+              r.tipoCliente === 'INVITADO'
+              ? (r.invitadoNombre || 'Invitado')
+              : nombreCliente(r.clienteId)
+              }}
+            </td>
             <td>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</td>
             <td>{{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</td>
             <td>${{ r.precio }}</td>

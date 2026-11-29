@@ -7,6 +7,9 @@ import { ReservasFirestore } from '../../services/reservas-firestore';
 import { Servicios } from '../../services/servicios';
 import { Reserva } from '../../models/reserva';
 
+import { ReservasApi } from '../../services/reservas-api';
+
+
 @Component({
   selector: 'app-mis-reservas',
   imports: [RouterLink],
@@ -18,6 +21,8 @@ export class MisReservas implements OnInit {
   private reglas = inject(Reservas);
   private reservasFirestore = inject(ReservasFirestore);
   private serviciosFirestore = inject(Servicios);
+  private reservasApi = inject(ReservasApi);
+
 
   reservas = signal<Reserva[]>([]);
   nombresServicios = signal<Record<string, string>>({});
@@ -88,7 +93,9 @@ export class MisReservas implements OnInit {
     this.mensaje.set('');
 
     try {
-      await this.reservasFirestore.cancelarReserva(reserva.id);
+
+      await this.reservasApi.cancelar(reserva.id);
+
 
       this.reservas.update(lista =>
         lista.map(r => (r.id === reserva.id ? { ...r, estado: 'CANCELADA' } : r))

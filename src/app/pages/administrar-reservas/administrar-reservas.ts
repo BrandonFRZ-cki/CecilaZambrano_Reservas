@@ -7,6 +7,8 @@ import { Servicios } from '../../services/servicios';
 import { Usuarios } from '../../services/usuarios';
 import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
+import { ReservasApi } from '../../services/reservas-api';
+
 
 
 import {
@@ -35,6 +37,8 @@ export class AdministrarReservas implements OnInit {
   private reservasFirestore = inject(ReservasFirestore);
   private serviciosFirestore = inject(Servicios);
   private usuariosFirestore = inject(Usuarios);
+  private reservasApi = inject(ReservasApi);
+
 
   // Datos cargados desde Firestore.
   reservas = signal<Reserva[]>([]);
@@ -236,7 +240,8 @@ export class AdministrarReservas implements OnInit {
 
     await this.ejecutar(
       reserva,
-      () => this.reservasFirestore.cancelarReserva(reserva.id!),
+
+      () => this.reservasApi.cancelar(reserva.id!),
       'CANCELADA',
       'Reserva cancelada. El horario quedó libre.'
     );
