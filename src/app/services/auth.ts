@@ -40,7 +40,13 @@ export class AuthService {
     // Mantiene el perfil actualizado aunque la página se recargue.
     onAuthStateChanged(auth, async usuario => {
       try {
-        this.perfil.set(usuario ? await this.cargarPerfil(usuario) : null);
+
+        this.perfil.set(
+          usuario && !usuario.isAnonymous
+            ? await this.cargarPerfil(usuario)
+            : null
+        );
+
       } catch (error) {
         console.error('No se pudo cargar el perfil:', error);
         this.perfil.set(null);

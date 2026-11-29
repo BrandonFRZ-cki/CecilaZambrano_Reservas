@@ -7,6 +7,22 @@ import { Servicios } from '../../services/servicios';
 import { Usuarios } from '../../services/usuarios';
 import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
+import { ReservasApi } from '../../services/reservas-api';
+
+
+
+import {
+  auditarReservas,
+  ResultadoAuditoria
+} from '../../utils/auditoria-reservas';
+
+
+import {
+  prepararMigracionBloques,
+  PlanMigracion
+} from '../../utils/migracion-bloques';
+
+
 
 type FiltroEstado = 'TODOS' | Reserva['estado'];
 
@@ -21,6 +37,8 @@ export class AdministrarReservas implements OnInit {
   private reservasFirestore = inject(ReservasFirestore);
   private serviciosFirestore = inject(Servicios);
   private usuariosFirestore = inject(Usuarios);
+  private reservasApi = inject(ReservasApi);
+
 
   // Datos cargados desde Firestore.
   reservas = signal<Reserva[]>([]);
@@ -37,6 +55,20 @@ export class AdministrarReservas implements OnInit {
   mensaje = signal('');
   error = signal('');
 
+
+  // Estado de la auditoría.
+  auditando = signal(false);
+  resultadoAuditoria = signal<ResultadoAuditoria | null>(null);
+  errorAuditoria = signal('');
+
+
+  // Estado de la vista previa de migración.
+  preparandoMigracion = signal(false);
+  planMigracion = signal<PlanMigracion | null>(null);
+  errorMigracion = signal('');
+
+
+
   // Reservas que cumplen los filtros, ordenadas por fecha y hora.
   reservasFiltradas = computed(() =>
     this.reservas()
@@ -51,9 +83,21 @@ export class AdministrarReservas implements OnInit {
     await this.cargar();
   }
 
+
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set('');
+
+    // El diagnóstico anterior deja de ser válido
+    // cuando volvemos a cargar las reservas.
+    this.resultadoAuditoria.set(null);
+    this.errorAuditoria.set('');
+
+
+    this.planMigracion.set(null);
+    this.errorMigracion.set('');
+
+
 
     try {
       const [reservas, servicios, clientes] = await Promise.all([
@@ -72,6 +116,87 @@ export class AdministrarReservas implements OnInit {
       this.cargando.set(false);
     }
   }
+
+
+  // Comprueba la integridad de las reservas existentes.
+  // No crea, modifica ni elimina documentos.
+  async ejecutarAuditoria(): Promise<void> {
+
+    if (this.auditando() || this.cargando() || this.procesandoId()) {
+      return;
+    }
+
+    this.auditando.set(true);
+    this.errorAuditoria.set('');
+    this.resultadoAuditoria.set(null);
+
+    try {
+      const [reservas, ocupaciones] = await Promise.all([
+        this.reservasFirestore.obtenerReservas(),
+        this.reservasFirestore.obtenerOcupacionesParaAuditoria()
+      ]);
+
+      const resultado = auditarReservas(
+        reservas,
+        ocupaciones
+      );
+
+      this.resultadoAuditoria.set(resultado);
+
+    } catch (error) {
+      console.error('Error de auditoría:', error);
+
+      this.errorAuditoria.set(
+        'No se pudo ejecutar la auditoría de reservas.'
+      );
+    } finally {
+      this.auditando.set(false);
+    }
+  }
+
+
+  // Genera una vista previa sin modificar Firebase.
+  async prepararVistaMigracion(): Promise<void> {
+    if (
+      this.preparandoMigracion() ||
+      this.auditando() ||
+      this.cargando() ||
+      !!this.procesandoId()
+    ) {
+      return;
+    }
+
+    this.preparandoMigracion.set(true);
+    this.errorMigracion.set('');
+    this.planMigracion.set(null);
+
+    try {
+      const [reservas, ocupaciones] = await Promise.all([
+        this.reservasFirestore.obtenerReservas(),
+        this.reservasFirestore.obtenerOcupacionesParaAuditoria()
+      ]);
+
+      // Vista preliminar: todavía NO se han consultado
+      // los documentos existentes en bloquesOcupados.
+      const plan = prepararMigracionBloques(
+        reservas,
+        ocupaciones
+      );
+
+      this.planMigracion.set(plan);
+
+    } catch (error) {
+      console.error('Error al preparar migración:', error);
+
+      this.errorMigracion.set(
+        'No se pudo preparar la vista previa de migración.'
+      );
+    } finally {
+      this.preparandoMigracion.set(false);
+    }
+  }
+
+
 
   cambiarFecha(valor: string): void {
     this.filtroFecha.set(valor);
@@ -115,7 +240,8 @@ export class AdministrarReservas implements OnInit {
 
     await this.ejecutar(
       reserva,
-      () => this.reservasFirestore.cancelarReserva(reserva.id!),
+
+      () => this.reservasApi.cancelar(reserva.id!),
       'CANCELADA',
       'Reserva cancelada. El horario quedó libre.'
     );
@@ -147,12 +273,31 @@ export class AdministrarReservas implements OnInit {
     this.error.set('');
 
     try {
+
       await operacion();
 
+      // Actualizar los datos mostrados.
       this.reservas.update(lista =>
-        lista.map(r => (r.id === reserva.id ? { ...r, estado: nuevoEstado } : r))
+        lista.map(r =>
+          r.id === reserva.id
+            ? { ...r, estado: nuevoEstado }
+            : r
+        )
       );
+
+      // El resultado anterior de auditoría
+      // ya no representa necesariamente el estado actual.
+
+      this.resultadoAuditoria.set(null);
+      this.errorAuditoria.set('');
+
+      // Invalidar también la vista previa de migración.
+      this.planMigracion.set(null);
+      this.errorMigracion.set('');
+
       this.mensaje.set(textoExito);
+
+
     } catch (error) {
       console.error('Error al actualizar la reserva:', error);
       this.error.set('No se pudo actualizar la reserva.');
