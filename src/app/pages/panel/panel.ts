@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../services/auth';
@@ -14,7 +14,8 @@ export class Panel {
   private auth = inject(AuthService);
 
   titulo: string = this.ruta.snapshot.data['titulo'];
-  nombre = this.auth.perfilActual()?.nombre ?? '';
+  // Se actualiza cuando el perfil termina de cargar (por ejemplo, al recargar).
+  nombre = computed(() => this.auth.perfilActual()?.nombre ?? '');
 
   async salir() {
     await this.auth.cerrarSesion();

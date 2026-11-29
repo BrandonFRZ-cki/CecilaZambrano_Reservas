@@ -67,7 +67,9 @@ export class Registro {
             `No se pudo registrar el usuario. Código: ${codigo ?? 'desconocido'}`
           );
       }
+    } finally {
+      // Reactivar el botón aunque el registro falle.
+      this.cargando.set(false);
     }
-
   }
 }

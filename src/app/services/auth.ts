@@ -30,11 +30,30 @@ export class AuthService {
   readonly estaAutenticado = computed(() => this.perfil() !== null);
   readonly esAdmin = computed(() => this.perfil()?.rol === 'ADMIN');
 
+  // Se resuelve cuando Firebase informa por primera vez si hay sesión.
+  private resolverListo!: () => void;
+  private readonly listo = new Promise<void>(resolve => {
+    this.resolverListo = resolve;
+  });
+
   constructor() {
     // Mantiene el perfil actualizado aunque la página se recargue.
     onAuthStateChanged(auth, async usuario => {
-      this.perfil.set(usuario ? await this.cargarPerfil(usuario) : null);
+      try {
+        this.perfil.set(usuario ? await this.cargarPerfil(usuario) : null);
+      } catch (error) {
+        console.error('No se pudo cargar el perfil:', error);
+        this.perfil.set(null);
+      } finally {
+        this.resolverListo();
+      }
     });
+  }
+
+  // Usado por los guards: espera a que el perfil esté cargado.
+  async obtenerPerfil(): Promise<PerfilUsuario | null> {
+    await this.listo;
+    return this.perfil();
   }
 
   // El registro público siempre crea clientes.
