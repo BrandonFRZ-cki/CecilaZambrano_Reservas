@@ -1,0 +1,81 @@
+<main class="pagina">
+  <header class="encabezado">
+    <a routerLink="/admin" class="volver">← Volver al panel</a>
+    <h1>Clientes</h1>
+    <p>Registra clientes que agendan por teléfono o en persona y agéndales citas.</p>
+  </header>
+
+  <section class="tarjeta" aria-labelledby="titulo-nuevo">
+    <h2 id="titulo-nuevo">Nuevo cliente</h2>
+
+    <form class="campos" [formGroup]="form" (ngSubmit)="crear()" novalidate>
+      <label>
+        Nombre completo *
+        <input type="text" formControlName="nombre" autocomplete="off"
+          [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
+        @if (invalido('nombre')) {
+          <span id="error-nombre" class="error">Mínimo 3 letras.</span>
+        }
+      </label>
+
+      <label>
+        Teléfono *
+        <input type="tel" formControlName="telefono" inputmode="tel" placeholder="0991234567"
+          [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
+        @if (invalido('telefono')) {
+          <span id="error-telefono" class="error">Ejemplo: 0991234567.</span>
+        }
+      </label>
+
+      <button class="boton boton-primario" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando...' : 'Crear cliente' }}
+      </button>
+    </form>
+  </section>
+
+  @if (mensaje()) {
+    <p class="exito" role="status">{{ mensaje() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="tarjeta" aria-labelledby="titulo-lista">
+    <div class="cabecera-lista">
+      <h2 id="titulo-lista">Lista de clientes ({{ clientesFiltrados().length }})</h2>
+      <label class="buscar">
+        <span class="visualmente-oculto">Buscar cliente</span>
+        <input type="search" placeholder="Buscar por nombre o teléfono"
+          [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+      </label>
+    </div>
+
+    @if (cargando()) {
+      <p>Cargando clientes...</p>
+    } @else if (clientesFiltrados().length === 0) {
+      <p>No hay clientes que coincidan.</p>
+    } @else {
+      <ul class="lista">
+        @for (c of clientesFiltrados(); track c.tipo + c.id) {
+          <li class="cliente">
+            <div>
+              <strong>{{ c.nombre }}</strong>
+              <span class="detalle">
+                {{ c.telefono || 'Sin teléfono' }}
+                @if (c.email) { · {{ c.email }} }
+              </span>
+              <span class="tipo" [class.tipo-ficha]="c.tipo === 'FICHA'">
+                {{ c.tipo === 'FICHA' ? 'Sin cuenta' : 'Con cuenta' }}
+              </span>
+            </div>
+            <a class="boton boton-secundario"
+              routerLink="/admin/agendar"
+              [queryParams]="{ tipo: c.tipo, cliente: c.id }">
+              Agendar cita
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</main>

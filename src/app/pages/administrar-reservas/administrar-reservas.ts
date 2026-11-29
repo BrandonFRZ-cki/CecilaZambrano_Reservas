@@ -216,6 +216,26 @@ export class AdministrarReservas implements OnInit {
     return cliente ? `${cliente.nombre} (${cliente.email})` : 'Cliente';
   }
 
+  // Nombre y teléfono a mostrar según el tipo de cliente de la reserva.
+  contactoReserva(reserva: Reserva): string {
+    if (reserva.tipoCliente === 'INVITADO') {
+      return `${reserva.invitadoNombre || 'Invitado'} · ${reserva.invitadoTelefono ?? ''}`;
+    }
+
+    if (reserva.tipoCliente === 'FICHA') {
+      return `${reserva.clienteNombre || 'Cliente'} · ${reserva.clienteTelefono ?? ''} (sin cuenta)`;
+    }
+
+    const perfil = this.clientes()[reserva.clienteId];
+
+    if (!perfil) {
+      return reserva.clienteNombre || 'Cliente';
+    }
+
+    const contacto = perfil.telefono || perfil.email;
+    return contacto ? `${perfil.nombre} · ${contacto}` : perfil.nombre;
+  }
+
   // El admin puede cancelar cualquier reserva confirmada.
   puedeCancelar(reserva: Reserva): boolean {
     return reserva.estado === 'CONFIRMADA';

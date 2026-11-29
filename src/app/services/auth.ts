@@ -8,16 +8,23 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 import { auth, db } from '../firebase';
+import { correoDesdeTelefono, esCorreoDeTelefono, normalizarTelefono } from '../utils/telefono';
 
 export type Rol = 'ADMIN' | 'CLIENTE';
 
 export interface PerfilUsuario {
   nombre: string;
-  email: string;
+  email: string;      // Vacío si la cuenta se creó con teléfono.
+  telefono?: string;  // Obligatorio para clientes (las cuentas de Google lo completan después).
   rol: Rol;
+}
+
+// Un cliente necesita nombre y teléfono para que el consultorio pueda contactarlo.
+export function perfilCompleto(perfil: PerfilUsuario | null): boolean {
+  return !!perfil && (perfil.rol === 'ADMIN' || (!!perfil.nombre?.trim() && !!perfil.telefono));
 }
 
 @Injectable({
@@ -68,46 +75,66 @@ export class AuthService {
   }
 
   // El registro público siempre crea clientes.
-
+  // Si no se indica correo, la cuenta se crea con el teléfono como usuario.
   async registrar(
     nombre: string,
-    email: string,
+    telefono: string,
+    email: string | null,
     password: string
   ): Promise<void> {
 
-    // Normalizar el correo electrónico.
-    const correoNormalizado = email.trim().toLowerCase();
+    const telefonoNormalizado = normalizarTelefono(telefono);
+    const correoReal = email?.trim().toLowerCase() || '';
+    const correoAcceso = correoReal || correoDesdeTelefono(telefonoNormalizado);
 
     // Crear la cuenta en Firebase Authentication.
     const credencial = await createUserWithEmailAndPassword(
       auth,
-      correoNormalizado,
+      correoAcceso,
       password
     );
 
-    // Crear el perfil con el mismo correo.
     const perfil: PerfilUsuario = {
       nombre: nombre.trim(),
-      email: credencial.user.email ?? correoNormalizado,
+      email: correoReal,
+      telefono: telefonoNormalizado,
       rol: 'CLIENTE'
     };
 
     // Guardar el perfil en Cloud Firestore.
-    await setDoc(
-      doc(db, 'usuarios', credencial.user.uid),
-      perfil
-    );
+    await setDoc(doc(db, 'usuarios', credencial.user.uid), perfil);
 
     this.perfil.set(perfil);
   }
 
+  // Acepta un correo o un número de teléfono como usuario.
+  async iniciarSesion(identificador: string, password: string): Promise<PerfilUsuario> {
+    const valor = identificador.trim();
+    const correo = valor.includes('@') ? valor.toLowerCase() : correoDesdeTelefono(valor);
 
-  async iniciarSesion(email: string, password: string): Promise<PerfilUsuario> {
-    const credencial = await signInWithEmailAndPassword(auth, email, password);
+    const credencial = await signInWithEmailAndPassword(auth, correo, password);
     const perfil = await this.cargarPerfil(credencial.user);
 
     this.perfil.set(perfil);
     return perfil;
+  }
+
+  // Completa los datos que faltan (por ejemplo, tras entrar con Google).
+  async completarPerfil(nombre: string, telefono: string): Promise<void> {
+    const uid = this.uidActual();
+    const actual = this.perfil();
+
+    if (!uid || !actual) {
+      throw new Error('No hay sesión iniciada.');
+    }
+
+    const cambios = {
+      nombre: nombre.trim(),
+      telefono: normalizarTelefono(telefono)
+    };
+
+    await updateDoc(doc(db, 'usuarios', uid), cambios);
+    this.perfil.set({ ...actual, ...cambios });
   }
 
   async cerrarSesion(): Promise<void> {
@@ -128,7 +155,7 @@ export class AuthService {
     // Recuperar un perfil que no se guardó durante el registro.
     const perfil: PerfilUsuario = {
       nombre: usuario.displayName || 'Cliente',
-      email: usuario.email || '',
+      email: esCorreoDeTelefono(usuario.email) ? '' : usuario.email || '',
       rol: 'CLIENTE'
     };
 

@@ -6,6 +6,8 @@
     <nav class="menu-panel" aria-label="Opciones del panel">
       @if (esAdmin()) {
         <a routerLink="/administrar-reservas" class="boton boton-primario">Administrar reservas</a>
+        <a routerLink="/admin/agendar" class="boton boton-secundario">Agendar cita a un cliente</a>
+        <a routerLink="/admin/clientes" class="boton boton-secundario">Clientes</a>
       } @else {
         <a routerLink="/agendar" class="boton boton-primario">Agendar cita</a>
         <a routerLink="/mis-reservas" class="boton boton-secundario">Mis reservas</a>

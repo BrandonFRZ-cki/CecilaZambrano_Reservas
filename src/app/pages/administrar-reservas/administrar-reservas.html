@@ -269,11 +269,7 @@
             <td>{{ r.fecha }}</td>
             <td>{{ r.horaInicio }} – {{ r.horaFin }}</td>
             <td>
-              {{
-              r.tipoCliente === 'INVITADO'
-              ? (r.invitadoNombre || 'Invitado')
-              : nombreCliente(r.clienteId)
-              }}
+              {{ contactoReserva(r) }}
             </td>
             <td>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</td>
             <td>{{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</td>

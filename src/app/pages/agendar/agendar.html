@@ -2,10 +2,14 @@
 <main class="pagina">
 
   <header class="encabezado">
-    <a routerLink="/" class="volver">← Volver al inicio</a>
+    @if (modoAdmin) {
+      <a routerLink="/admin" class="volver">← Volver al panel</a>
+    } @else {
+      <a routerLink="/" class="volver">← Volver al inicio</a>
+    }
 
     <h1>
-      {{ rutaInvitado ? 'Reservar sin cuenta' : 'Agendar cita' }}
+      {{ modoAdmin ? 'Agendar cita para un cliente' : rutaInvitado ? 'Reservar sin cuenta' : 'Agendar cita' }}
     </h1>
 
     <p>Lunes a sábado, de 08:00 a 21:00.</p>
@@ -18,12 +22,45 @@
 
       <p>{{ mensajeExito() }}</p>
 
-      <a routerLink="/">
-        Volver al inicio
-      </a>
+      @if (modoAdmin) {
+        <div class="acciones-exito">
+          <button type="button" class="boton boton-primario" (click)="nuevaCita()">Agendar otra cita</button>
+          <a routerLink="/administrar-reservas" class="boton boton-secundario">Ver reservas</a>
+        </div>
+      } @else {
+        <a routerLink="/">
+          Volver al inicio
+        </a>
+      }
     </section>
 
   } @else {
+
+    @if (modoAdmin) {
+      <section class="tarjeta paso" aria-labelledby="paso-cliente">
+        <h2 id="paso-cliente">Cliente</h2>
+
+        <div class="campos">
+          <label>
+            Elige el cliente *
+            <select
+              [value]="cliente() ? cliente()!.tipo + ':' + cliente()!.id : ''"
+              (change)="elegirCliente($any($event.target).value)">
+              <option value="" disabled>Selecciona un cliente</option>
+              @for (c of clientes(); track c.tipo + c.id) {
+                <option [value]="c.tipo + ':' + c.id">
+                  {{ c.nombre }} · {{ c.telefono || 'sin teléfono' }}{{ c.tipo === 'FICHA' ? ' (sin cuenta)' : '' }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <p class="detalle">
+          ¿No está en la lista? <a routerLink="/admin/clientes">Crear cliente nuevo</a>
+        </p>
+      </section>
+    }
 
     <section class="tarjeta paso"
              aria-labelledby="paso-servicio">
@@ -166,6 +203,11 @@
         </h2>
 
         <dl>
+          @if (modoAdmin && cliente()) {
+            <dt>Cliente</dt>
+            <dd>{{ cliente()!.nombre }} · {{ cliente()!.telefono }}</dd>
+          }
+
           <dt>Servicio</dt>
           <dd>{{ servicio()!.nombre }}</dd>
 

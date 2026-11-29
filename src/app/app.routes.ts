@@ -3,7 +3,8 @@ import { Routes } from '@angular/router';
 
 import {
   adminGuard,
-  authGuard
+  authGuard,
+  sesionGuard
 } from './guards/auth.guard';
 
 export const routes: Routes = [
@@ -35,6 +36,15 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/agendar/agendar')
         .then(m => m.Agendar)
+  },
+
+  // Clientes que entraron con Google y aún no tienen teléfono.
+  {
+    path: 'completar-perfil',
+    canActivate: [sesionGuard],
+    loadComponent: () =>
+      import('./pages/completar-perfil/completar-perfil')
+        .then(m => m.CompletarPerfil)
   },
 
   {
@@ -69,6 +79,23 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/panel/panel')
         .then(m => m.Panel)
+  },
+
+  {
+    path: 'admin/clientes',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./pages/clientes/clientes')
+        .then(m => m.ClientesPagina)
+  },
+
+  // El admin reutiliza la pantalla de agendar, eligiendo antes el cliente.
+  {
+    path: 'admin/agendar',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./pages/agendar/agendar')
+        .then(m => m.Agendar)
   },
 
   {

@@ -80,3 +80,5 @@
 }
 .resumen dt { color: var(--gris); }
 .resumen dd { margin: 0; font-weight: 600; }
+
+.acciones-exito { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
