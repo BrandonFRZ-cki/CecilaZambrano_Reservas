@@ -1,0 +1,12 @@
+{
+  "name": "datos-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cargar": "node cargar.mjs",
+    "borrar": "node cargar.mjs --borrar"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.10.0"
+  }
+}
