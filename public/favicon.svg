@@ -53,6 +53,10 @@
       .st12 {
         fill: url(#Degradado_sin_nombre_10);
       }
+
+      .st13 {
+        fill: #00240a;
+      }
     </style>
     <linearGradient id="Degradado_sin_nombre_10" data-name="Degradado sin nombre 10" x1="233.1" y1="128.7" x2="276.7" y2="128.7" gradientTransform="translate(238.9 -156.4) rotate(60)" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#7cb54b"/>
@@ -74,17 +78,20 @@
     <linearGradient id="Degradado_sin_nombre_1011" data-name="Degradado sin nombre 10" x1="121.1" y1="372.1" x2="217.3" y2="372.1" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#Degradado_sin_nombre_10"/>
     <linearGradient id="Degradado_sin_nombre_1012" data-name="Degradado sin nombre 10" x1="182.4" y1="309.7" x2="390.9" y2="309.7" gradientTransform="matrix(1,0,0,1,0,0)" xlink:href="#Degradado_sin_nombre_10"/>
   </defs>
-  <ellipse class="st12" cx="254.9" cy="128.7" rx="25.6" ry="20.4" transform="translate(16 285.1) rotate(-60)"/>
-  <circle class="st3" cx="319.4" cy="186.8" r="5.7" transform="translate(-38.5 280.6) rotate(-45)"/>
-  <circle class="st4" cx="298" cy="190.9" r="7.2" transform="translate(-35.9 73.6) rotate(-13.3)"/>
-  <circle class="st6" cx="274.9" cy="201" r="8.3" transform="translate(-61.6 253.2) rotate(-45)"/>
-  <circle class="st10" cx="261.3" cy="219.8" r="8.1" transform="translate(-41.7 377.1) rotate(-67.5)"/>
-  <circle class="st5" cx="263" cy="243.8" r="8.1" transform="translate(-95.3 257.4) rotate(-45)"/>
-  <circle class="st8" cx="266.6" cy="265.8" r="8.1"/>
-  <circle class="st11" cx="274.6" cy="285.9" r="7.4"/>
-  <path class="st7" d="M287.7,309.9c2.7,0,4.9-2.2,4.9-5s-2.2-4.9-4.9-4.9-5,2.2-5,4.9S284.9,309.9,287.7,309.9Z"/>
-  <path class="st9" d="M300.3,322.7c-1.9,0-3.4,1.5-3.4,3.4s1.5,3.4,3.4,3.4,3.4-1.5,3.4-3.4S302.2,322.7,300.3,322.7Z"/>
-  <path class="st0" d="M233.8,154.4s-45,3.8-64.4-108.1c0,0-3.7,98.6,26.2,134.7C195.6,181,212.5,159.3,233.8,154.4Z"/>
-  <path class="st1" d="M121.1,458.3c24-51.1,96.2-133.4,96.2-133.4l-26-39C170.4,301.1,121.1,458.3,121.1,458.3Z"/>
-  <path class="st2" d="M245.9,269.1c-50.1-117.1,120-106.9,120-106.9,0,0-157.9-40.4-181.7,55.1-23.9,95.5,206.7,248.4,206.7,248.4C390.9,465.7,296,386.2,245.9,269.1Z"/>
+  <rect class="st13" width="512" height="512"/>
+  <g>
+    <ellipse class="st12" cx="254.9" cy="128.7" rx="25.6" ry="20.4" transform="translate(16 285.1) rotate(-60)"/>
+    <circle class="st3" cx="319.4" cy="186.8" r="5.7" transform="translate(-38.5 280.6) rotate(-45)"/>
+    <circle class="st4" cx="298" cy="190.9" r="7.2" transform="translate(-35.9 73.6) rotate(-13.3)"/>
+    <circle class="st6" cx="274.9" cy="201" r="8.3" transform="translate(-61.6 253.2) rotate(-45)"/>
+    <circle class="st10" cx="261.3" cy="219.8" r="8.1" transform="translate(-41.7 377.1) rotate(-67.5)"/>
+    <circle class="st5" cx="263" cy="243.8" r="8.1" transform="translate(-95.3 257.4) rotate(-45)"/>
+    <circle class="st8" cx="266.6" cy="265.8" r="8.1"/>
+    <circle class="st11" cx="274.6" cy="285.9" r="7.4"/>
+    <path class="st7" d="M287.7,309.9c2.7,0,4.9-2.2,4.9-5s-2.2-4.9-4.9-4.9-5,2.2-5,4.9S284.9,309.9,287.7,309.9Z"/>
+    <path class="st9" d="M300.3,322.7c-1.9,0-3.4,1.5-3.4,3.4s1.5,3.4,3.4,3.4,3.4-1.5,3.4-3.4S302.2,322.7,300.3,322.7Z"/>
+    <path class="st0" d="M233.8,154.4s-45,3.8-64.4-108.1c0,0-3.7,98.6,26.2,134.7C195.6,181,212.5,159.3,233.8,154.4Z"/>
+    <path class="st1" d="M121.1,458.3c24-51.1,96.2-133.4,96.2-133.4l-26-39C170.4,301.1,121.1,458.3,121.1,458.3Z"/>
+    <path class="st2" d="M245.9,269.1c-50.1-117.1,120-106.9,120-106.9,0,0-157.9-40.4-181.7,55.1-23.9,95.5,206.7,248.4,206.7,248.4C390.9,465.7,296,386.2,245.9,269.1Z"/>
+  </g>
 </svg>
