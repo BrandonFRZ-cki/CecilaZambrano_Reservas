@@ -1,112 +1,170 @@
-# Cecilia Zambrano | Sistema de Reservas
 
-Aplicación web para la gestión de citas de masoterapia y quiropráctica, desarrollada como proyecto académico de la asignatura **Programación de Plataformas Web**.
+<div align="center">
 
-El sistema permite que los clientes consulten la disponibilidad y agenden citas en línea, mientras que el administrador gestiona clientes, servicios, reservas y horarios de atención.
+<img src="public/logo.png" alt="Logo de Cecilia Zambrano" width="250">
 
-## Aplicación web
+# Cecilia Zambrano — Sistema de Reservas
 
-**[Acceder al sistema de reservas](https://cecila-zambrano-reservas.vercel.app/)**
+**Proyecto académico | Programación de Plataformas Web | Fase I**
 
-**Repositorio:** [CecilaZambrano_Reservas](https://github.com/BrandonFRZ-cki/CecilaZambrano_Reservas)
+Aplicación web para la gestión de citas de masoterapia y quiropráctica, desarrollada con Angular y Firebase.
 
-## 1. Tecnologías utilizadas
+[Ver aplicación](https://cecila-zambrano-reservas.vercel.app/) |
+[Repositorio GitHub](https://github.com/BrandonFRZ-cki/CecilaZambrano_Reservas)
 
-| Tecnología | Utilización |
+</div>
+
+
+## 1. Integrantes
+
+| Integrante | Participación |
 |---|---|
-| Angular 22 | Desarrollo del frontend |
-| TypeScript | Lógica y tipado de la aplicación |
-| HTML y CSS | Estructura y diseño adaptable |
-| Firebase Authentication | Autenticación de usuarios |
-| Cloud Firestore | Base de datos NoSQL |
-| Firestore Security Rules | Validación de accesos y operaciones |
-| Firebase Emulator Suite | Pruebas de reglas de seguridad |
-| Vitest | Pruebas automatizadas |
-| Git y GitHub | Control de versiones y colaboración |
-| Vercel | Despliegue de la aplicación |
+| Erick Yunga | Desarrollo de funcionalidades de autenticación, reservas, bloques horarios, auditoría y documentación |
+| Brandon Rivera | Desarrollo de funcionalidades administrativas, disponibilidad, interfaces, pruebas y configuración del despliegue |
 
-La aplicación utiliza Angular y Firebase como arquitectura principal. Las reservas se gestionan mediante transacciones de Firestore y no requieren una API propia para su funcionamiento actual.
+Los cambios individuales pueden consultarse en el historial de commits y Pull Requests del repositorio. La distribución detallada de responsabilidades y evidencias se documentará para la sustentación.
 
-## 2. Funcionalidades principales
+## 2. Contexto y problemática
 
-### Gestión de usuarios
+Los negocios que administran citas mediante llamadas, mensajes o registros manuales pueden presentar problemas de disponibilidad, pérdida de información y reservas superpuestas.
 
-- Registro de clientes con nombre, teléfono y contraseña, con correo electrónico opcional.
-- Inicio de sesión mediante correo o número de teléfono y contraseña.
-- Autenticación mediante cuenta de Google.
-- Formulario para completar la información de contacto después del acceso con Google.
-- Reserva como invitado mediante autenticación anónima de Firebase.
-- Control de acceso según los roles `ADMIN` y `CLIENTE`.
-- Protección de rutas mediante guards de Angular.
+Cecilia Zambrano requiere organizar los horarios de atención y facilitar a sus clientes la reserva de servicios de masoterapia y quiropráctica.
 
-### Reserva de citas
+La aplicación busca centralizar el proceso de reserva y proporcionar herramientas de administración.
 
-- Consulta del catálogo de servicios activos.
+### Objetivo general
+
+Desarrollar una aplicación web para gestionar servicios, clientes, disponibilidad y reservas mediante Angular y Firebase.
+
+### Objetivos específicos
+
+- Facilitar la consulta de servicios y horarios disponibles.
+- Permitir la creación y cancelación de reservas.
+- Implementar autenticación y autorización por roles.
+- Evitar la ocupación simultánea de un mismo horario.
+- Centralizar la gestión administrativa.
+- Mantener los datos persistidos en Cloud Firestore.
+- Publicar la aplicación para su acceso desde navegadores web.
+
+## 3. Tecnologías y versiones
+
+| Tecnología | Versión o especificación |
+|---|---|
+| Angular | 22 |
+| TypeScript | 6.0.x |
+| Node.js | 22.x |
+| npm | Versión declarada en `package.json` |
+| Firebase JavaScript SDK | 13.4.x |
+| Cloud Firestore | Servicio NoSQL administrado |
+| Firebase Authentication | Servicio de autenticación |
+| Firebase Security Rules | Reglas de autorización |
+| Vitest | 5.x |
+| HTML5 y CSS3 | Interfaz web |
+| Git y GitHub | Control de versiones |
+| Vercel | Publicación del frontend |
+
+Las versiones exactas resueltas durante la instalación se encuentran en `package-lock.json`.
+
+## 4. Arquitectura del sistema
+
+La Fase I utiliza una arquitectura basada en servicios:
+
+```text
+Usuario
+   |
+   v
+Aplicación Angular
+   |
+   +--- Componentes y rutas
+   |
+   +--- Guards de acceso
+   |
+   +--- Servicios Angular
+          |
+          +--- Firebase Authentication
+          |
+          +--- Cloud Firestore
+                 |
+                 +--- Reglas de seguridad
+                 +--- Transacciones de reservas
+                 +--- Persistencia de documentos
+```
+
+Angular gestiona la interfaz, los formularios y la navegación. Firebase Authentication identifica a los usuarios. Firestore almacena los datos y sus reglas controlan el acceso.
+
+La creación y cancelación de reservas utilizan el servicio `ReservasSeguras`, basado en transacciones de Firestore.
+
+No se requiere una API REST propia para el funcionamiento de la Fase I.
+
+## 5. Roles y tipos de usuario
+
+### Visitante
+
+Puede consultar la información pública y acceder al proceso de reserva sin crear una cuenta tradicional.
+
+### Cliente registrado
+
+Puede iniciar sesión, consultar servicios, reservar citas, revisar sus reservas y cancelar las permitidas.
+
+### Administrador
+
+Puede acceder al tablero administrativo y gestionar clientes, servicios, disponibilidad y reservas.
+
+Los roles persistidos en los perfiles de usuario son `CLIENTE` y `ADMIN`. Las reservas también pueden registrar los tipos de cliente `REGISTRADO`, `INVITADO` y `FICHA`.
+
+## 6. Funcionalidades implementadas
+
+### 6.1. Autenticación
+
+- Registro de clientes.
+- Inicio de sesión mediante correo electrónico o teléfono y contraseña.
+- Inicio de sesión con Google.
+- Completar información de contacto.
+- Autenticación anónima para reservas de invitados.
+- Cierre de sesión.
+- Guards de protección de rutas.
+- Restricciones de acceso por roles.
+
+### 6.2. Reservas
+
+- Consulta de servicios activos.
 - Selección de modalidad: consultorio o domicilio.
-- Calendario con fechas disponibles.
-- Consulta de horarios libres y ocupados.
+- Selección de fecha desde un calendario.
+- Visualización de horarios disponibles.
 - Intervalos de selección de 15 minutos.
-- Cálculo del horario de finalización según la duración del servicio.
-- Visualización del precio correspondiente a la modalidad.
-- Confirmación de reservas.
-- Cancelación de citas permitidas.
-- Historial de reservas del cliente.
+- Cálculo del precio según la modalidad.
+- Registro de reservas persistentes.
+- Consulta del historial.
+- Cancelación de reservas permitidas.
+- Gestión de estados `CONFIRMADA`, `CANCELADA` y `ATENDIDA`.
 
-Las reservas utilizan los siguientes estados:
+### 6.3. Administración
 
-| Estado | Descripción |
-|---|---|
-| `CONFIRMADA` | Cita registrada y vigente |
-| `CANCELADA` | Cita anulada |
-| `ATENDIDA` | Cita que ya fue atendida |
+**Tablero:** indicadores, próximas citas, agenda del día y accesos a los módulos.
 
-### Panel de administración
+**Clientes:** consulta, búsqueda, creación y edición de fichas de clientes sin cuenta.
 
-El administrador dispone de las siguientes funciones:
+**Servicios:** creación, consulta, edición, activación y desactivación de servicios.
 
-**Tablero principal**
-- Resumen de citas del día.
-- Próximas reservas.
-- Cantidad de clientes.
-- Indicadores mensuales relacionados con las citas.
-- Acceso a los módulos administrativos.
+**Disponibilidad:** configuración semanal de horarios y bloqueo de días o franjas horarias.
 
-**Gestión de clientes**
-- Consulta y búsqueda de clientes.
-- Identificación de clientes registrados y fichas sin cuenta.
-- Creación y edición de fichas de clientes.
-- Conservación de información necesaria para el historial.
+**Reservas:** filtros, consulta de citas, cancelación, marcado como atendida y registro de reservas para clientes seleccionados.
 
-**Gestión de servicios**
-- Registro de servicios.
-- Edición de nombre y descripción.
-- Configuración de duración y precios.
-- Activación y desactivación de servicios.
-- Conservación de servicios históricos.
+**Auditoría:** detección de inconsistencias y generación de vistas previas de migración de bloques.
 
-**Gestión de disponibilidad**
-- Configuración del horario semanal.
-- Apertura y cierre de días de atención.
-- Bloqueo de fechas completas.
-- Bloqueo de franjas horarias.
-- Comprobación de reservas afectadas por cambios de disponibilidad.
+## 7. Regla de disponibilidad
 
-**Administración de reservas**
-- Consulta de las citas registradas.
-- Filtros de fecha y estado.
-- Cancelación de reservas.
-- Marcación de citas como atendidas.
-- Registro de citas a nombre de clientes seleccionados.
-- Auditoría de inconsistencias.
-- Vista previa de migración de horarios.
+La aplicación maneja un recurso principal:
 
-## 3. Control de horarios y reservas simultáneas
+```text
+recursoId: cecilia
+```
 
-El sistema utiliza bloques de **15 minutos** para representar la ocupación de la terapeuta.
+El horario predeterminado es de lunes a sábado, entre 08:00 y 21:00, con domingo cerrado. El administrador puede modificar la disponibilidad.
 
-Cada bloque tiene un identificador determinista formado por el recurso, la fecha y la hora.
+La aplicación representa la ocupación mediante bloques de 15 minutos.
 
-Ejemplo de una cita de 10:00 a 11:00:
+Ejemplo: una reserva de 10:00 a 11:00 utiliza cuatro bloques.
 
 ```text
 cecilia_2026-12-01_1000
@@ -115,35 +173,99 @@ cecilia_2026-12-01_1030
 cecilia_2026-12-01_1045
 ```
 
-El servicio `ReservasSeguras` utiliza transacciones de Cloud Firestore para comprobar la ocupación y registrar los documentos relacionados con la reserva.
+Antes de confirmar una cita, el sistema comprueba los datos del servicio y los bloques correspondientes.
 
-Las reglas de Firestore restringen las operaciones de lectura y escritura de acuerdo con la identidad del usuario, su rol y los datos de la reserva.
+La creación y cancelación se implementan con transacciones de Firestore y reglas de seguridad que limitan las operaciones autorizadas.
 
-El proyecto también contiene herramientas de auditoría para detectar inconsistencias y preparar la migración de reservas antiguas.
+Al cancelar una reserva se conserva el historial y se liberan los bloques correspondientes.
 
-## 4. Base de datos
+### Zona horaria
 
-La aplicación utiliza Cloud Firestore, una base de datos NoSQL orientada a documentos.
+El negocio utiliza el horario de Ecuador continental:
 
-Entre sus principales colecciones se encuentran:
+**America/Guayaquil — UTC−05:00**
 
-| Colección | Propósito |
+La fecha y la hora de la reserva deben interpretarse conforme al horario local del negocio.
+
+## 8. Modelo de datos
+
+El sistema utiliza Cloud Firestore, una base de datos NoSQL.
+
+| Colección | Descripción |
 |---|---|
-| `usuarios` | Perfiles de usuarios registrados |
-| `clientes` | Fichas creadas por el administrador |
-| `servicios` | Catálogo de servicios |
-| `reservas` | Información e historial de citas |
-| `horariosOcupados` | Ocupaciones vinculadas a las reservas |
-| `bloquesOcupados` | Intervalos de 15 minutos reservados |
-| `bloqueos` | Días y franjas no disponibles |
-| `configuracion` | Configuración del horario de atención |
+| `usuarios` | Perfiles de clientes y administradores |
+| `clientes` | Fichas de clientes sin cuenta |
+| `servicios` | Servicios, precios, duración y estado |
+| `reservas` | Citas y su historial |
+| `horariosOcupados` | Intervalos ocupados asociados a citas |
+| `bloquesOcupados` | Bloques de 15 minutos |
+| `bloqueos` | Días o franjas no disponibles |
+| `configuracion` | Horarios generales de atención |
 
-Los datos personales de las reservas y clientes se mantienen separados de la información pública utilizada para consultar disponibilidad.
+### Modelo básico de una reserva
 
-## 5. Estructura principal del proyecto
+```typescript
+interface Reserva {
+  id?: string;
+  clienteId: string;
+  servicioId: string;
+  recursoId: string;
+  fecha: string;
+  horaInicio: string;
+  horaFin: string;
+  modalidad: 'CONSULTORIO' | 'DOMICILIO';
+  precio: number;
+  estado: 'CONFIRMADA' | 'CANCELADA' | 'ATENDIDA';
+}
+```
+
+Los documentos pueden incorporar campos adicionales dependiendo del tipo de cliente, como datos de contacto de invitados o referencias a fichas administradas.
+
+## 9. Mapa de navegación
+
+### Rutas públicas
+
+| Ruta | Función |
+|---|---|
+| `/` | Página principal |
+| `/login` | Inicio de sesión |
+| `/registro` | Registro de clientes |
+| `/completar-perfil` | Completar información de contacto |
+| `/agendar-invitado` | Reserva sin cuenta tradicional |
+
+### Rutas de clientes
+
+| Ruta | Función |
+|---|---|
+| `/cliente` | Panel del cliente |
+| `/agendar` | Crear reserva |
+| `/mis-reservas` | Consultar reservas |
+
+### Rutas de administración
+
+| Ruta | Función |
+|---|---|
+| `/admin` | Tablero principal |
+| `/admin/clientes` | Gestión de clientes |
+| `/admin/servicios` | Gestión de servicios |
+| `/admin/disponibilidad` | Gestión de horarios |
+| `/admin/agendar` | Agendar citas para clientes |
+| `/administrar-reservas` | Administración de reservas |
+
+Las rutas internas utilizan guards para restringir el acceso según la sesión y el rol.
+
+## 10. Estructura del repositorio
 
 ```text
 CecilaZambrano_Reservas/
+├── datos-demo/
+│   ├── LEEME.md
+│   ├── cargar.mjs
+│   └── package.json
+├── pruebas-reglas/
+│   ├── firebase.json
+│   ├── prueba-reglas.mjs
+│   └── package.json
 ├── public/
 ├── scripts/
 │   └── generar-environment.mjs
@@ -152,18 +274,6 @@ CecilaZambrano_Reservas/
 │   │   ├── guards/
 │   │   ├── models/
 │   │   ├── pages/
-│   │   │   ├── landing/
-│   │   │   ├── login/
-│   │   │   ├── registro/
-│   │   │   ├── completar-perfil/
-│   │   │   ├── panel/
-│   │   │   ├── agendar/
-│   │   │   ├── mis-reservas/
-│   │   │   ├── tablero/
-│   │   │   ├── clientes/
-│   │   │   ├── servicios-admin/
-│   │   │   ├── disponibilidad/
-│   │   │   └── administrar-reservas/
 │   │   ├── services/
 │   │   ├── shared/
 │   │   ├── utils/
@@ -171,36 +281,28 @@ CecilaZambrano_Reservas/
 │   │   └── firebase.ts
 │   └── environments/
 │       └── environment.example.ts
+├── angular.json
 ├── firebase.json
 ├── firestore.rules
-├── angular.json
 ├── package.json
 ├── package-lock.json
 ├── vercel.json
 └── README.md
 ```
 
-## 6. Requisitos para ejecutar el proyecto
+## 11. Instalación local
 
-Se necesita:
+### Requisitos
 
 - Node.js 22.x.
 - npm.
-- Angular CLI compatible con Angular 22.
-- Un proyecto Firebase configurado.
-- Acceso a las credenciales de configuración de la aplicación web de Firebase.
-
-## 7. Instalación y ejecución local
+- Git.
+- Proyecto de Firebase configurado.
 
 ### Clonar el repositorio
 
 ```bash
 git clone https://github.com/BrandonFRZ-cki/CecilaZambrano_Reservas.git
-```
-
-Entrar al proyecto:
-
-```bash
 cd CecilaZambrano_Reservas
 ```
 
@@ -212,19 +314,19 @@ npm ci
 
 ### Configurar Firebase
 
-Copiar el archivo:
+Copiar:
 
 ```text
 src/environments/environment.example.ts
 ```
 
-Como:
+A:
 
 ```text
 src/environments/environment.ts
 ```
 
-Completar los datos de Firebase correspondientes al proyecto:
+Agregar la configuración web del proyecto Firebase:
 
 ```typescript
 export const environment = {
@@ -234,17 +336,17 @@ export const environment = {
     authDomain: 'TU_AUTH_DOMAIN',
     projectId: 'TU_PROJECT_ID',
     storageBucket: 'TU_STORAGE_BUCKET',
-    messagingSenderId: 'TU_MESSAGING_SENDER_ID',
+    messagingSenderId: 'TU_SENDER_ID',
     appId: 'TU_APP_ID'
   }
 };
 ```
 
-El archivo `environment.ts` está excluido de Git mediante `.gitignore`.
+El archivo `environment.ts` está excluido del repositorio mediante `.gitignore`.
 
-**No agregar credenciales privadas de servicio ni contraseñas al repositorio.**
+Nunca deben publicarse claves privadas de cuentas de servicio, contraseñas o credenciales administrativas.
 
-### Iniciar Angular
+### Ejecutar la aplicación
 
 ```bash
 npm start
@@ -256,25 +358,131 @@ Abrir:
 http://localhost:4200/
 ```
 
-## 8. Compilación
+## 12. Configuración de Firebase
 
-Para generar la versión de producción:
+Para reproducir el sistema se necesita:
+
+1. Crear o utilizar un proyecto Firebase.
+2. Registrar una aplicación web.
+3. Configurar Firebase Authentication.
+4. Habilitar los métodos de acceso utilizados por el proyecto.
+5. Crear la base de datos Cloud Firestore.
+6. Publicar las reglas de `firestore.rules`.
+7. Configurar los datos iniciales necesarios para servicios y disponibilidad.
+
+El repositorio contiene `firebase.json` y `.firebaserc`.
+
+La publicación de reglas debe realizarla una persona autorizada. Antes de modificar reglas en una base de datos utilizada por otras personas, deben revisarse los posibles efectos sobre la aplicación existente.
+
+## 13. Procedimiento de acceso
+
+### Cliente registrado
+
+1. Abrir la aplicación.
+2. Seleccionar **Crear cuenta**.
+3. Introducir los datos solicitados.
+4. Iniciar sesión.
+5. Acceder al panel del cliente.
+6. Elegir un servicio, fecha y hora.
+7. Confirmar la reserva.
+8. Consultarla en **Mis reservas**.
+
+También se puede iniciar sesión con Google y completar los datos de contacto solicitados.
+
+### Invitado
+
+1. Abrir la aplicación.
+2. Seleccionar **Reservar sin cuenta**.
+3. Elegir servicio, modalidad, fecha y hora.
+4. Ingresar nombre y teléfono.
+5. Confirmar la cita.
+
+La aplicación utiliza una identidad anónima de Firebase para el flujo de invitado.
+
+### Administrador
+
+1. Iniciar sesión con una cuenta autorizada como `ADMIN`.
+2. Acceder al tablero.
+3. Consultar los módulos de clientes, servicios, disponibilidad y reservas.
+4. Administrar los datos según los permisos asignados.
+
+## 14. Asignación controlada de roles
+
+El registro público crea perfiles con rol `CLIENTE`.
+
+El rol `ADMIN` no debe asignarse desde formularios públicos ni por decisión del navegador.
+
+La habilitación de una cuenta administrativa corresponde exclusivamente a los responsables autorizados del proyecto mediante una operación controlada en Firebase.
+
+Las reglas de Firestore deben impedir que un cliente modifique su propio rol para obtener permisos administrativos.
+
+Las credenciales de demostración deberán compartirse con el docente mediante un canal privado, nunca dentro de este README.
+
+## 15. Pruebas
+
+### Pruebas automatizadas de Angular
+
+```bash
+npm test -- --watch=false
+```
+
+### Compilación
 
 ```bash
 npm run build
 ```
 
-El comando ejecuta previamente `scripts/generar-environment.mjs`, encargado de preparar la configuración de Firebase.
+### Pruebas de reglas de Firestore
 
-Los archivos compilados se generan en:
+El repositorio incluye la carpeta `pruebas-reglas`, con pruebas ejecutadas mediante Firebase Emulator Suite.
 
-```text
-dist/app-cecilia-zambrano/browser
+Requisitos adicionales: Java y las dependencias de la carpeta.
+
+```bash
+cd pruebas-reglas
+npm install
+npm test
 ```
 
-## 9. Variables de entorno para Vercel
+Los escenarios implementados en las pruebas incluyen:
 
-El despliegue utiliza las siguientes variables:
+- Creación de una reserva válida.
+- Rechazo de horarios superpuestos.
+- Reserva inmediatamente después de otra cita.
+- Rechazo de fechas pasadas.
+- Rechazo de precios manipulados.
+- Restricciones de acceso a reservas ajenas.
+- Cancelación y liberación de horarios.
+- Operaciones permitidas para invitados.
+- Restricciones de roles y estados.
+
+Las pruebas automatizadas deben complementarse con comprobaciones manuales sobre la aplicación publicada.
+
+## 16. Datos ficticios para demostración
+
+El repositorio contiene la carpeta `datos-demo`, preparada para generar información ficticia.
+
+Incluye fichas de clientes y reservas de distintos estados para escenarios de demostración.
+
+El procedimiento de carga y eliminación está documentado en:
+
+```text
+datos-demo/LEEME.md
+```
+
+La carga se realiza mediante un script administrativo. Requiere credenciales privadas de Firebase que deben mantenerse fuera del repositorio.
+
+Los scripts de demostración no deben ejecutarse sobre una base de datos productiva sin autorización y revisión previa.
+
+## 17. Despliegue en Vercel
+
+**URL:** https://cecila-zambrano-reservas.vercel.app/
+
+La aplicación Angular se publica mediante Vercel.
+
+El archivo `vercel.json` configura el proceso de compilación, el directorio de salida y la navegación de la aplicación.
+
+El script `scripts/generar-environment.mjs` utiliza las siguientes variables:
 
 ```text
 FIREBASE_API_KEY
@@ -285,87 +493,78 @@ FIREBASE_MESSAGING_SENDER_ID
 FIREBASE_APP_ID
 ```
 
-Estas variables deben configurarse en el proyecto correspondiente de Vercel.
+Estas variables deben configurarse en el proyecto de Vercel.
 
-`vercel.json` contiene la configuración de compilación, el directorio de salida y las reglas de enrutamiento para Angular y la integración con Firebase Authentication.
+## 18. Seguridad y persistencia
 
-## 10. Pruebas
+La aplicación utiliza:
 
-El proyecto cuenta con pruebas automatizadas de Angular y de diferentes módulos de la aplicación.
+- Autenticación mediante Firebase.
+- Autorización por roles.
+- Restricciones sobre reservas ajenas.
+- Reglas de acceso de Cloud Firestore.
+- Validación de estados de reserva.
+- Transacciones y bloques horarios.
+- Separación de datos personales y disponibilidad pública.
 
-Para ejecutar las pruebas:
+La información se almacena en Cloud Firestore, no únicamente en memoria o en el almacenamiento local del navegador.
 
-```bash
-npm test -- --watch=false
-```
+Los guards de Angular controlan la navegación; la autorización de acceso a datos corresponde a las reglas de Firestore.
 
-Para comprobar la compilación:
+## 19. Limitaciones conocidas
 
-```bash
-npm run build
-```
+Esta implementación corresponde a la **Fase I** del proyecto.
 
-También se incluyen pruebas de reglas de Firestore con el emulador, destinadas a validar permisos y operaciones de la base de datos.
+Las principales limitaciones y consideraciones son:
 
-Las comprobaciones automatizadas deben complementarse con pruebas funcionales del sistema desplegado.
+- Se requiere conexión a Internet para utilizar Firebase.
+- El sistema contempla un recurso principal de atención: `cecilia`.
+- El acceso de invitados no ofrece las mismas funciones de historial que una cuenta registrada.
+- El funcionamiento depende de la configuración correcta de Authentication, Firestore, índices y reglas publicadas.
+- Los datos de demostración no deben confundirse con información real de pacientes o clientes.
+- La auditoría y la vista previa de migración permiten identificar determinados problemas, pero no sustituyen la validación completa de todos los documentos de la base de datos.
+- La migración a Ionic, Spring Boot y PostgreSQL corresponde a la Fase II.
+- Las operaciones críticas y el despliegue deben someterse a pruebas funcionales antes de su uso real.
 
-## 11. Seguridad
+Los errores detectados en pruebas de usabilidad o integración deberán documentarse junto con las correcciones realizadas.
 
-El proyecto implementa controles como:
+## 20. Organización del desarrollo
 
-- Autenticación mediante Firebase Authentication.
-- Roles de cliente y administrador.
-- Guards para proteger rutas de Angular.
-- Reglas de seguridad de Cloud Firestore.
-- Restricciones de acceso a perfiles y datos personales.
-- Validaciones para crear y cancelar reservas.
-- Transacciones para gestionar bloques ocupados.
-- Pruebas de reglas de seguridad mediante el emulador.
+Se utilizó GitHub para gestionar el trabajo mediante ramas, commits y Pull Requests.
 
-Los guards protegen la navegación, mientras que las reglas de Firestore constituyen la protección de acceso a la base de datos.
+El desarrollo incluyó autenticación, servicios, disponibilidad, administración, reservas transaccionales, pruebas de seguridad, mejoras visuales y despliegue.
 
-## 12. Despliegue
+Cada cambio integrado se puede consultar en el historial del repositorio.
 
-La aplicación se encuentra desplegada en Vercel:
+## 21. Evidencias y sustentación
 
-**https://cecila-zambrano-reservas.vercel.app/**
+Para la entrega de la Fase I se deben conservar y presentar por separado:
 
-El proyecto está conectado a GitHub para mantener el código fuente y facilitar las actualizaciones.
+- Prototipo inicial HTML/CSS/JavaScript.
+- Documento de diseño y bocetos.
+- Capturas de los flujos de cliente y administrador.
+- Evidencia de autenticación y permisos.
+- Evidencia de persistencia y rechazo de horarios ocupados.
+- Registro de revisión de usabilidad y mejoras.
+- Datos ficticios para demostración.
+- Identificador de la versión entregada.
+- Declaración verificable de herramientas de IA utilizadas y aportes individuales.
 
-Antes de utilizarlo con clientes reales, deben verificarse el despliegue activo, las reglas publicadas de Firestore y los flujos de reserva y cancelación.
+Las capturas complementan la demostración, pero no sustituyen las pruebas funcionales del sistema.
 
-## 13. Desarrollo y colaboración
+## 22. Identificación de la entrega
 
-El proyecto utiliza Git y GitHub para organizar los cambios.
-
-El flujo de colaboración incluye:
-
-1. Creación de ramas para nuevas funcionalidades o correcciones.
-2. Implementación y pruebas locales.
-3. Registro de cambios mediante commits.
-4. Publicación de las ramas en GitHub.
-5. Revisión del código mediante Pull Requests.
-6. Integración de cambios en `main`.
-
-Entre los desarrollos realizados se encuentran la autenticación, administración de reservas, disponibilidad, prevención de conflictos horarios, diseño de interfaces y configuración de despliegue.
-
-## 14. Estado del proyecto
-
-El repositorio incluye los módulos principales de reserva, autenticación y administración.
-
-También se han incorporado herramientas de pruebas, auditoría, configuración de datos de demostración y mejoras de interfaz.
-
-La disponibilidad y la seguridad deben comprobarse en el entorno desplegado antes de considerar la aplicación validada para uso productivo.
-
-## 15. Equipo de desarrollo
-
-- **Erick Yunga**
-- **Brandon Rivera**
-
-Proyecto académico desarrollado para la asignatura **Programación de Plataformas Web**.
+- **Proyecto:** Cecilia Zambrano — Sistema de Reservas.
+- **Asignatura:** Programación de Plataformas Web.
+- **Fase:** I — Aplicación web Angular y Firebase.
+- **Integrantes:** Erick Yunga y Brandon Rivera.
+- **Repositorio:** https://github.com/BrandonFRZ-cki/CecilaZambrano_Reservas
+- **Rama:** `main`.
+- **Aplicación:** https://cecila-zambrano-reservas.vercel.app/
+- **Versión evaluable:** pendiente de fijar mediante etiqueta o SHA definitivo de entrega.
 
 ---
 
 **Cecilia Zambrano — Sistema de Reservas**
 
-Aplicación web para organizar citas, clientes, servicios y horarios de atención.
+Proyecto académico para la gestión digital de citas, clientes, servicios y disponibilidad.
