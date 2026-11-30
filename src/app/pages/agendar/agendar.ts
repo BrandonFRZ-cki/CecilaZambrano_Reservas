@@ -13,7 +13,7 @@ import { auth } from '../../firebase';
 import { AuthService } from '../../services/auth';
 import { Reservas } from '../../services/reservas';
 import { ReservasFirestore } from '../../services/reservas-firestore';
-import { ReservasApi } from '../../services/reservas-api';
+import { ReservasSeguras } from '../../services/reservas-seguras';
 import { Servicios } from '../../services/servicios';
 import { Clientes } from '../../services/clientes';
 import { Disponibilidad } from '../../services/disponibilidad';
@@ -58,7 +58,7 @@ export class Agendar implements OnInit {
   private authServicio = inject(AuthService);
   private reglas = inject(Reservas);
   private reservasFirestore = inject(ReservasFirestore);
-  private api = inject(ReservasApi);
+  private api = inject(ReservasSeguras);
   private serviciosFirestore = inject(Servicios);
   private disponibilidad = inject(Disponibilidad);
   private router = inject(Router);
@@ -342,7 +342,7 @@ export class Agendar implements OnInit {
       }
 
       // Reconsultar para actualizar la interfaz.
-      // La protección definitiva ocurre en la API (transacción).
+      // La protección definitiva es la transacción con bloques y las reglas de Firestore.
       const disponibles = await this.calcularDisponibles(servicio, this.fecha());
 
       if (!disponibles.includes(this.hora())) {

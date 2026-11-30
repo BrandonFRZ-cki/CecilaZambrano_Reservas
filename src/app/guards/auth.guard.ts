@@ -6,7 +6,7 @@ import { AuthService, perfilCompleto } from '../services/auth';
 // Permite el paso solo a usuarios con sesión iniciada y datos completos.
 // Si a un cliente le falta el teléfono (por ejemplo, entró con Google),
 // se le envía a completar su perfil.
-// Es una ayuda de navegación: la protección real está en las reglas de Firestore y la API.
+// Es una ayuda de navegación: la protección real está en las reglas de Firestore.
 export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);

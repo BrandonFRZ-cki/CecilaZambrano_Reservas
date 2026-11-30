@@ -9,7 +9,7 @@ import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
 import { formatearFecha } from '../../utils/fechas';
 import { Icono } from '../../shared/icono/icono';
-import { ReservasApi } from '../../services/reservas-api';
+import { ReservasSeguras } from '../../services/reservas-seguras';
 
 
 
@@ -39,7 +39,7 @@ export class AdministrarReservas implements OnInit {
   private reservasFirestore = inject(ReservasFirestore);
   private serviciosFirestore = inject(Servicios);
   private usuariosFirestore = inject(Usuarios);
-  private reservasApi = inject(ReservasApi);
+  private reservasApi = inject(ReservasSeguras);
 
 
   // Datos cargados desde Firestore.

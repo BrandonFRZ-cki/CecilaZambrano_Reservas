@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService, PerfilUsuario } from '../../services/auth';
 import { Reservas } from '../../services/reservas';
 import { ReservasFirestore } from '../../services/reservas-firestore';
-import { ReservasApi } from '../../services/reservas-api';
+import { ReservasSeguras } from '../../services/reservas-seguras';
 import { Servicios } from '../../services/servicios';
 import { Usuarios } from '../../services/usuarios';
 import { Clientes } from '../../services/clientes';
@@ -44,7 +44,7 @@ export class Tablero implements OnInit {
   private auth = inject(AuthService);
   private reglas = inject(Reservas);
   private reservasFirestore = inject(ReservasFirestore);
-  private api = inject(ReservasApi);
+  private api = inject(ReservasSeguras);
   private serviciosFirestore = inject(Servicios);
   private usuarios = inject(Usuarios);
   private clientesServicio = inject(Clientes);
@@ -118,24 +118,34 @@ export class Tablero implements OnInit {
     this.cargando.set(true);
     this.error.set('');
 
-    try {
-      const [reservas, servicios, perfiles, clientes] = await Promise.all([
-        this.reservasFirestore.obtenerReservas(),
-        this.serviciosFirestore.obtenerServicios(),
-        this.usuarios.obtenerUsuarios(),
-        this.clientesServicio.obtenerTodos()
-      ]);
+    // Cada consulta se carga por separado: si una falla, el resto del tablero se muestra igual.
+    const [reservas, servicios, perfiles, clientes] = await Promise.allSettled([
+      this.reservasFirestore.obtenerReservas(),
+      this.serviciosFirestore.obtenerServicios(),
+      this.usuarios.obtenerUsuarios(),
+      this.clientesServicio.obtenerTodos()
+    ]);
 
-      this.reservas.set(reservas);
-      this.servicios.set(servicios);
-      this.perfiles.set(perfiles);
-      this.totalClientes.set(clientes.length);
-    } catch (error) {
-      console.error('Error al cargar el tablero:', error);
-      this.error.set('No se pudo cargar el resumen. Verifica que tu cuenta sea administradora.');
-    } finally {
-      this.cargando.set(false);
+    if (reservas.status === 'fulfilled') { this.reservas.set(reservas.value); }
+    if (servicios.status === 'fulfilled') { this.servicios.set(servicios.value); }
+    if (perfiles.status === 'fulfilled') { this.perfiles.set(perfiles.value); }
+    if (clientes.status === 'fulfilled') { this.totalClientes.set(clientes.value.length); }
+
+    const fallidas = [
+      reservas.status === 'rejected' ? 'reservas' : '',
+      servicios.status === 'rejected' ? 'servicios' : '',
+      perfiles.status === 'rejected' || clientes.status === 'rejected' ? 'clientes' : ''
+    ].filter(Boolean);
+
+    if (fallidas.length) {
+      console.error('Consultas del tablero con error:', { reservas, servicios, perfiles, clientes });
+      this.error.set(
+        `No se pudieron cargar: ${fallidas.join(', ')}. ` +
+        'Revisa que las reglas de Firestore estén publicadas y que tu cuenta sea administradora.'
+      );
     }
+
+    this.cargando.set(false);
   }
 
   contacto(reserva: Reserva) {

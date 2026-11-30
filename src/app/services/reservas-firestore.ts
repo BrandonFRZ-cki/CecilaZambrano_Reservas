@@ -1,6 +1,5 @@
 
 import { Injectable } from '@angular/core';
-import { generarBloques } from '../utils/bloques-horarios';
 
 import {
   addDoc,
@@ -8,7 +7,6 @@ import {
   doc,
   getDocs,
   query,
-  runTransaction,
   updateDoc,
   where,
   writeBatch
@@ -265,165 +263,6 @@ export class ReservasFirestore {
     } as Reserva));
   }
 
-  // =====================================================
-  // 10. CREAR RESERVA SEGURA
-  // =====================================================
-
-  // Método preparado para el nuevo sistema.
-  // Aún requiere integrar reglas y migrar ocupaciones.
-  async crearReservaSegura(
-    reserva: Omit<Reserva, 'id'>
-  ): Promise<string> {
-
-    const duracion =
-      this.aMinutos(reserva.horaFin) -
-      this.aMinutos(reserva.horaInicio);
-
-    const bloques = generarBloques(
-      reserva.recursoId,
-      reserva.fecha,
-      reserva.horaInicio,
-      duracion
-    );
-
-    const reservaRef = doc(this.reservasRef);
-
-    const referencias = bloques.map(id =>
-      doc(db, 'bloquesOcupados', id)
-    );
-
-    await runTransaction(db, async transaccion => {
-
-      const documentos = [];
-
-      // Primero consultar los bloques.
-      for (const referencia of referencias) {
-        documentos.push(
-          await transaccion.get(referencia)
-        );
-      }
-
-      if (documentos.some(documento => documento.exists())) {
-        throw new Error('HORARIO_OCUPADO');
-      }
-
-      // Registrar la reserva.
-      transaccion.set(reservaRef, reserva);
-
-      // Ocupar los bloques.
-      referencias.forEach(referencia => {
-
-        const horaInicio =
-          referencia.id.slice(-4, -2) +
-          ':' +
-          referencia.id.slice(-2);
-
-        transaccion.set(referencia, {
-          reservaId: reservaRef.id,
-          recursoId: reserva.recursoId,
-          fecha: reserva.fecha,
-          horaInicio
-        });
-
-      });
-    });
-
-    return reservaRef.id;
-  }
-
-  // =====================================================
-  // 11. CANCELAR RESERVA SEGURA
-  // =====================================================
-
-  async cancelarReservaSegura(
-    reservaId: string
-  ): Promise<void> {
-
-    if (!reservaId.trim()) {
-      throw new Error(
-        'El ID de la reserva es obligatorio'
-      );
-    }
-
-    const reservaRef = doc(
-      db,
-      'reservas',
-      reservaId
-    );
-
-    await runTransaction(db, async transaccion => {
-
-      const snapshot = await transaccion.get(
-        reservaRef
-      );
-
-      if (!snapshot.exists()) {
-        throw new Error('RESERVA_NO_EXISTE');
-      }
-
-      const reserva = snapshot.data() as Reserva;
-
-      if (reserva.estado !== 'CONFIRMADA') {
-        throw new Error('RESERVA_NO_CONFIRMADA');
-      }
-
-      const duracion =
-        this.aMinutos(reserva.horaFin) -
-        this.aMinutos(reserva.horaInicio);
-
-      const bloques = generarBloques(
-        reserva.recursoId,
-        reserva.fecha,
-        reserva.horaInicio,
-        duracion
-      );
-
-      const referencias = bloques.map(id =>
-        doc(db, 'bloquesOcupados', id)
-      );
-
-      const documentos = [];
-
-      // Leer los bloques antes de escribir.
-      for (const referencia of referencias) {
-        documentos.push(
-          await transaccion.get(referencia)
-        );
-      }
-
-      const sonValidos = documentos.every(
-        documento =>
-          documento.exists() &&
-          documento.data()['reservaId'] === reservaId
-      );
-
-      if (!sonValidos) {
-        throw new Error('BLOQUES_INCONSISTENTES');
-      }
-
-      // Mantener el historial.
-      transaccion.update(reservaRef, {
-        estado: 'CANCELADA'
-      });
-
-      // Liberar bloques.
-      referencias.forEach(referencia => {
-        transaccion.delete(referencia);
-      });
-
-    });
-  }
-
-  // =====================================================
-  // 12. CONVERTIR HORAS A MINUTOS
-  // =====================================================
-
-  private aMinutos(hora: string): number {
-    const [horas, minutos] = hora
-      .split(':')
-      .map(Number);
-
-    return horas * 60 + minutos;
-  }
-
+  // La creación y cancelación seguras (transacciones con bloques de 15 minutos)
+  // están en services/reservas-seguras.ts.
 }
