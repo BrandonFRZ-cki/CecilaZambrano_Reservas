@@ -1,0 +1,133 @@
+<div class="pagina">
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="reloj" [tamano]="26" /></span>
+    <div>
+      <h1>Horarios de atención</h1>
+      <p>Define qué días y en qué horas se puede reservar, y bloquea fechas especiales.</p>
+    </div>
+  </header>
+
+  @if (mensaje()) {
+    <p class="mensaje mensaje-exito" role="status"><app-icono nombre="check-circulo" /> {{ mensaje() }}</p>
+  }
+  @if (error()) {
+    <div class="mensaje mensaje-error" role="alert">
+      <app-icono nombre="alerta" />
+      <div>
+        <p class="sin-margen">{{ error() }}</p>
+        @if (conflictos().length) {
+          <ul class="conflictos">
+            @for (r of conflictos(); track r.id) {
+              <li>{{ formatearFecha(r.fecha) }}, {{ r.horaInicio }}–{{ r.horaFin }}
+                · {{ r.clienteNombre || r.invitadoNombre || 'Cliente registrado' }}</li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+
+  @if (cargando()) {
+    <app-cargando texto="Cargando horarios..." />
+  } @else {
+    <div class="columnas">
+      <section class="tarjeta" aria-labelledby="titulo-semana">
+        <h2 id="titulo-semana"><app-icono nombre="calendario" /> Horario semanal</h2>
+        <p class="ayuda">Las citas solo pueden empezar y terminar dentro de este horario (zona horaria de Ecuador).</p>
+
+        <ul class="semana">
+          @for (d of ordenDias; track d) {
+            <li class="dia" [class.cerrado]="!horario()[d].abierto" [class.invalido]="diasInvalidos().includes(d)">
+              <label class="interruptor">
+                <input type="checkbox" role="switch"
+                  [checked]="horario()[d].abierto"
+                  (change)="cambiarDia(d, { abierto: $any($event.target).checked })" />
+                <span class="pista" aria-hidden="true"></span>
+                <span class="nombre-dia">{{ nombresDias[d] }}</span>
+              </label>
+
+              @if (horario()[d].abierto) {
+                <div class="horas">
+                  <label>
+                    <span class="visualmente-oculto">Apertura del {{ nombresDias[d] }}</span>
+                    <input class="control" type="time" step="900" [value]="horario()[d].inicio"
+                      (change)="cambiarDia(d, { inicio: $any($event.target).value })" />
+                  </label>
+                  <span aria-hidden="true">a</span>
+                  <label>
+                    <span class="visualmente-oculto">Cierre del {{ nombresDias[d] }}</span>
+                    <input class="control" type="time" step="900" [value]="horario()[d].fin"
+                      (change)="cambiarDia(d, { fin: $any($event.target).value })" />
+                  </label>
+                </div>
+              } @else {
+                <span class="etiqueta-cerrado">Cerrado</span>
+              }
+            </li>
+          }
+        </ul>
+
+        <button type="button" class="boton boton-primario" [disabled]="guardandoHorario()" (click)="guardarHorario()">
+          <app-icono nombre="check" [tamano]="18" />
+          {{ guardandoHorario() ? 'Comprobando citas...' : 'Guardar horario' }}
+        </button>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="titulo-bloqueos">
+        <h2 id="titulo-bloqueos"><app-icono nombre="prohibido" /> Bloquear fechas</h2>
+        <p class="ayuda">Vacaciones, feriados o una franja ocupada. No se puede bloquear un horario que ya tiene citas confirmadas.</p>
+
+        <form [formGroup]="formBloqueo" (ngSubmit)="crearBloqueo()" class="form-bloqueo" novalidate>
+          <label class="campo">
+            Fecha *
+            <input type="date" formControlName="fecha" [min]="hoy" />
+          </label>
+
+          <label class="check">
+            <input type="checkbox" formControlName="diaCompleto" />
+            Todo el día
+          </label>
+
+          @if (!formBloqueo.controls.diaCompleto.value) {
+            <div class="horas-bloqueo">
+              <label class="campo">Desde <input type="time" step="900" formControlName="horaInicio" /></label>
+              <label class="campo">Hasta <input type="time" step="900" formControlName="horaFin" /></label>
+            </div>
+          }
+
+          <label class="campo">
+            Motivo (opcional)
+            <input type="text" formControlName="motivo" maxlength="80" placeholder="Feriado, capacitación..." />
+          </label>
+
+          <button type="submit" class="boton boton-secundario" [disabled]="guardandoBloqueo()">
+            <app-icono nombre="mas" [tamano]="18" />
+            {{ guardandoBloqueo() ? 'Comprobando...' : 'Agregar bloqueo' }}
+          </button>
+        </form>
+
+        <h3 class="subtitulo">Próximos bloqueos</h3>
+        @if (bloqueos().length === 0) {
+          <p class="ayuda">No hay fechas bloqueadas.</p>
+        } @else {
+          <ul class="lista-bloqueos">
+            @for (b of bloqueos(); track b.id) {
+              <li>
+                <app-icono nombre="calendario" [tamano]="18" />
+                <div>
+                  <strong>{{ formatearFecha(b.fecha) }}</strong>
+                  <span>{{ b.horaInicio ? b.horaInicio + '–' + b.horaFin : 'Todo el día' }}{{ b.motivo ? ' · ' + b.motivo : '' }}</span>
+                </div>
+                <button type="button" class="boton boton-texto boton-chico"
+                  [disabled]="eliminandoId() === b.id" (click)="eliminarBloqueo(b)"
+                  [attr.aria-label]="'Eliminar bloqueo del ' + formatearFecha(b.fecha)">
+                  <app-icono nombre="basura" [tamano]="18" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

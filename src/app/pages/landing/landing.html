@@ -1,103 +1,114 @@
-
 <header class="cabecera">
+  <a routerLink="/" aria-label="Cecilia Zambrano, inicio">
+    <img src="logo-web.png" alt="Cecilia Zambrano" class="logo-cabecera" />
+  </a>
 
-  <img
-    src="logo.png"
-    alt="Logo de Cecilia Zambrano"
-    class="logo" />
-
-  <nav>
-    <a routerLink="/login">
-      Iniciar sesión
-    </a>
-
-    <a
-      routerLink="/registro"
-      class="boton boton-primario">
-      Crear cuenta
-    </a>
+  <nav aria-label="Acceso">
+    @if (perfil()) {
+      <a [routerLink]="panel()" class="boton boton-primario">
+        <app-icono nombre="tablero" [tamano]="18" /> Ir a mi panel
+      </a>
+    } @else {
+      <a routerLink="/login" class="boton boton-texto">
+        <app-icono nombre="usuario" [tamano]="18" /> Iniciar sesión
+      </a>
+      <a routerLink="/registro" class="boton boton-primario">Crear cuenta</a>
+    }
   </nav>
-
 </header>
 
-<section class="hero">
+<main>
+  <section class="hero">
+    <div class="hero-texto">
+      <p class="etiqueta"><app-icono nombre="hoja" [tamano]="16" /> Masoterapia y quiropráctica</p>
+      <h1>Cuida tu cuerpo, <span class="resaltado">reserva tu hora</span></h1>
+      <p class="hero-descripcion">
+        Sesiones personalizadas en consultorio o a domicilio. Elige el día en el calendario
+        y confirma tu cita en menos de un minuto.
+      </p>
 
-  <p class="etiqueta">
-    Masoterapia y quiropráctica
-  </p>
+      <div class="acciones">
+        <a [routerLink]="perfil() ? (perfil()!.rol === 'ADMIN' ? '/admin/agendar' : '/agendar') : '/agendar-invitado'"
+          class="boton boton-primario boton-grande">
+          <app-icono nombre="calendario" /> Reservar cita
+        </a>
+        @if (!perfil()) {
+          <a routerLink="/registro" class="boton boton-secundario boton-grande">
+            <app-icono nombre="usuario-mas" /> Crear cuenta
+          </a>
+        }
+      </div>
 
-  <h1>Cuida tu cuerpo, reserva tu hora</h1>
+      <ul class="confianza">
+        <li><app-icono nombre="consultorio" [tamano]="18" /> Consultorio</li>
+        <li><app-icono nombre="domicilio" [tamano]="18" /> A domicilio</li>
+        <li><app-icono nombre="reloj" [tamano]="18" /> Horarios flexibles</li>
+      </ul>
+    </div>
 
-  <p>
-    Revisa la disponibilidad y reserva
-    tu cita en pocos pasos.
-  </p>
+    <div class="hero-logo" aria-hidden="true">
+      <div class="circulo"></div>
+      <img src="logo-web.png" alt="" />
+    </div>
+  </section>
 
-  <div class="acciones">
+  <section class="seccion" aria-labelledby="titulo-servicios">
+    <h2 id="titulo-servicios">Servicios</h2>
 
-    <a
-      routerLink="/agendar-invitado"
-      class="boton boton-primario">
-      Reservar sin cuenta
-    </a>
-
-    <a
-      routerLink="/registro"
-      class="boton boton-secundario">
-      Crear cuenta
-    </a>
-
-    <a
-      routerLink="/login"
-      class="boton boton-secundario">
-      Ya tengo cuenta
-    </a>
-
-  </div>
-
-</section>
-
-<section class="seccion">
-
-  <h2>Servicios</h2>
-
-  <div class="cuadricula">
-
-    @for (servicio of servicios; track servicio.nombre) {
-
-      <article class="tarjeta">
-        <h3>{{ servicio.nombre }}</h3>
-        <p>{{ servicio.descripcion }}</p>
-        <p class="precio">{{ servicio.precio }}</p>
-      </article>
-
+    @if (cargando()) {
+      <app-cargando texto="Cargando servicios..." />
+    } @else if (servicios().length === 0) {
+      <p class="vacio">Pronto publicaremos nuestros servicios.</p>
+    } @else {
+      <div class="cuadricula rejilla-servicios">
+        @for (s of servicios(); track s.id) {
+          <article class="tarjeta servicio">
+            <span class="burbuja-icono"><app-icono nombre="hoja" [tamano]="24" /></span>
+            <h3>{{ s.nombre }}</h3>
+            <p>{{ s.descripcion }}</p>
+            <ul class="datos-servicio">
+              <li><app-icono nombre="reloj" [tamano]="16" /> {{ s.duracionMinutos }} minutos</li>
+              <li><app-icono nombre="consultorio" [tamano]="16" /> Consultorio <strong>${{ s.precioConsultorio }}</strong></li>
+              <li><app-icono nombre="domicilio" [tamano]="16" /> A domicilio <strong>${{ s.precioDomicilio }}</strong></li>
+            </ul>
+          </article>
+        }
+      </div>
     }
+  </section>
 
-  </div>
+  <section class="seccion" aria-labelledby="titulo-pasos">
+    <h2 id="titulo-pasos">Cómo funciona</h2>
+    <ol class="cuadricula pasos">
+      @for (paso of pasos; track paso.titulo; let i = $index) {
+        <li class="tarjeta paso">
+          <span class="paso-numero">{{ i + 1 }}</span>
+          <span class="burbuja-icono"><app-icono [nombre]="paso.icono" [tamano]="24" /></span>
+          <h3>{{ paso.titulo }}</h3>
+          <p>{{ paso.texto }}</p>
+        </li>
+      }
+    </ol>
+  </section>
 
-</section>
-
-<section class="seccion">
-
-  <h2>Cómo funciona</h2>
-
-  <div class="cuadricula">
-
-    @for (paso of pasos; track paso.titulo; let i = $index) {
-
-      <article class="tarjeta">
-        <p class="etiqueta">Paso {{ i + 1 }}</p>
-        <h3>{{ paso.titulo }}</h3>
-        <p>{{ paso.texto }}</p>
-      </article>
-
-    }
-
-  </div>
-
-</section>
+  <section class="seccion" aria-labelledby="titulo-horario">
+    <div class="tarjeta horario">
+      <div>
+        <h2 id="titulo-horario"><app-icono nombre="reloj" /> Horario de atención</h2>
+        <ul class="filas-horario">
+          @for (f of filasHorario(); track f.dias) {
+            <li [class.cerrado]="f.horas === 'Cerrado'"><span>{{ f.dias }}</span><strong>{{ f.horas }}</strong></li>
+          }
+        </ul>
+      </div>
+      <a [routerLink]="perfil() ? '/agendar' : '/agendar-invitado'" class="boton boton-primario boton-grande">
+        <app-icono nombre="calendario" /> Ver disponibilidad
+      </a>
+    </div>
+  </section>
+</main>
 
 <footer class="pie">
-  <p>Lunes a sábado, de 8:00 a 21:00</p>
-  <p>© Cecilia Zambrano</p>
+  <img src="logo-web.png" alt="" class="logo-pie" />
+  <p>© Cecilia Zambrano · Masoterapia y quiropráctica</p>
 </footer>

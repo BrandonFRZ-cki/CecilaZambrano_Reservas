@@ -1,0 +1,139 @@
+<div class="pagina">
+  <header class="bienvenida">
+    <div>
+      <p class="etiqueta"><app-icono nombre="tablero" [tamano]="16" /> Panel de administración</p>
+      <h1>{{ saludo() }}, {{ nombre() }}</h1>
+      <p class="fecha-hoy capitalizar">{{ formatearFecha(hoy) }}</p>
+    </div>
+    <div class="acciones-encabezado">
+      <button type="button" class="boton boton-secundario" (click)="cargar()" [disabled]="cargando()">
+        <app-icono nombre="recargar" [tamano]="18" /> Actualizar
+      </button>
+      <a routerLink="/admin/agendar" class="boton boton-primario">
+        <app-icono nombre="mas" [tamano]="18" /> Nueva cita
+      </a>
+    </div>
+  </header>
+
+  @if (mensaje()) {
+    <p class="mensaje mensaje-exito" role="status"><app-icono nombre="check-circulo" /> {{ mensaje() }}</p>
+  }
+  @if (error()) {
+    <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
+  }
+
+  @if (cargando()) {
+    <app-cargando texto="Preparando tu tablero..." />
+  } @else {
+    <section class="indicadores" aria-label="Resumen">
+      @for (i of indicadores(); track i.titulo) {
+        <article class="tarjeta indicador">
+          <span class="burbuja-icono"><app-icono [nombre]="i.icono" [tamano]="24" /></span>
+          <div>
+            <p class="indicador-titulo">{{ i.titulo }}</p>
+            <p class="indicador-valor">{{ i.valor }}</p>
+            <p class="indicador-detalle">{{ i.detalle }}</p>
+          </div>
+        </article>
+      }
+    </section>
+
+    <div class="columnas">
+      <section class="tarjeta" aria-labelledby="titulo-hoy">
+        <div class="cabecera-seccion">
+          <h2 id="titulo-hoy"><app-icono nombre="calendario" /> Agenda de hoy</h2>
+          <a routerLink="/administrar-reservas" class="enlace-ver">Ver todas <app-icono nombre="derecha" [tamano]="16" /></a>
+        </div>
+
+        @if (agendaHoy().length === 0) {
+          <div class="vacio">
+            <app-icono nombre="sol" [tamano]="40" />
+            <p>No hay citas para hoy.</p>
+          </div>
+        } @else {
+          <ol class="agenda">
+            @for (r of agendaHoy(); track r.id) {
+              <li class="cita">
+                <div class="cita-hora">
+                  <strong>{{ r.horaInicio }}</strong>
+                  <span>{{ r.horaFin }}</span>
+                </div>
+                <div class="cita-datos">
+                  <strong>{{ contacto(r).nombre }}</strong>
+                  <span>
+                    <app-icono [nombre]="r.modalidad === 'DOMICILIO' ? 'domicilio' : 'consultorio'" [tamano]="14" />
+                    {{ nombreServicio(r) }} · {{ r.modalidad === 'DOMICILIO' ? 'A domicilio' : 'Consultorio' }}
+                  </span>
+                  @if (contacto(r).telefono) {
+                    <a class="telefono" [href]="'tel:' + contacto(r).telefono">
+                      <app-icono nombre="telefono" [tamano]="14" /> {{ contacto(r).telefono }}
+                    </a>
+                  }
+                </div>
+                <div class="cita-acciones">
+                  <span [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span>
+                  @if (r.estado === 'CONFIRMADA') {
+                    <div class="botones">
+                      @if (puedeMarcarAtendida(r)) {
+                        <button type="button" class="boton boton-secundario boton-chico" [disabled]="procesandoId() === r.id"
+                          (click)="marcarAtendida(r)" [attr.aria-label]="'Marcar como atendida la cita de ' + contacto(r).nombre">
+                          <app-icono nombre="check" [tamano]="16" />
+                        </button>
+                      }
+                      <button type="button" class="boton boton-peligro boton-chico" [disabled]="procesandoId() === r.id"
+                        (click)="cancelar(r)" [attr.aria-label]="'Cancelar la cita de ' + contacto(r).nombre">
+                        <app-icono nombre="x" [tamano]="16" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+
+      <section class="tarjeta" aria-labelledby="titulo-proximas">
+        <div class="cabecera-seccion">
+          <h2 id="titulo-proximas"><app-icono nombre="reloj" /> Próximas citas</h2>
+        </div>
+
+        @if (proximas().length === 0) {
+          <div class="vacio">
+            <app-icono nombre="calendario" [tamano]="40" />
+            <p>No hay citas próximas.</p>
+          </div>
+        } @else {
+          <ul class="lista-proximas">
+            @for (r of proximas(); track r.id) {
+              <li>
+                <span class="mini-fecha">
+                  <small>{{ formatearFecha(r.fecha).split(' ')[0].slice(0, 3) }}</small>
+                  <strong>{{ +r.fecha.slice(8) }}</strong>
+                </span>
+                <div>
+                  <strong>{{ contacto(r).nombre }}</strong>
+                  <span>{{ r.horaInicio }} · {{ r.modalidad === 'DOMICILIO' ? 'A domicilio' : 'Consultorio' }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section aria-labelledby="titulo-gestion">
+      <h2 id="titulo-gestion" class="titulo-gestion">Gestión</h2>
+      <div class="accesos">
+        @for (a of accesos; track a.ruta) {
+          <a [routerLink]="a.ruta" class="tarjeta acceso">
+            <span class="burbuja-icono"><app-icono [nombre]="a.icono" [tamano]="24" /></span>
+            <strong>{{ a.titulo }}</strong>
+            <span>{{ a.texto }}</span>
+            <app-icono nombre="derecha" [tamano]="18" class="flecha-acceso" />
+          </a>
+        }
+      </div>
+    </section>
+  }
+</div>

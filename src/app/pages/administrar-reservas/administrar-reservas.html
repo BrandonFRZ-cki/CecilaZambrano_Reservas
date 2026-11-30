@@ -1,8 +1,13 @@
-<main class="contenedor">
-  <header>
-    <a routerLink="/admin" class="volver">← Volver al panel</a>
-    <h1>Administración de reservas</h1>
-    <p>Consulta, cancela o marca como atendidas las reservas de los clientes.</p>
+<div class="contenedor pagina">
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="lista" [tamano]="26" /></span>
+    <div>
+      <h1>Reservas</h1>
+      <p>Consulta, cancela o marca como atendidas las reservas de los clientes.</p>
+    </div>
+    <div class="acciones-encabezado">
+      <a routerLink="/admin/agendar" class="boton boton-primario"><app-icono nombre="mas" [tamano]="18" /> Nueva cita</a>
+    </div>
   </header>
 
   <section class="tarjeta filtros" aria-label="Filtros">
@@ -21,11 +26,75 @@
       </select>
     </label>
 
-    <button type="button" class="boton boton-secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
-    <button type="button" class="boton boton-secundario" [disabled]="cargando()" (click)="cargar()">Actualizar</button>
+    <button type="button" class="boton boton-secundario" (click)="limpiarFiltros()"><app-icono nombre="x" [tamano]="16" /> Limpiar filtros</button>
+    <button type="button" class="boton boton-secundario" [disabled]="cargando()" (click)="cargar()"><app-icono nombre="recargar" [tamano]="16" /> Actualizar</button>
   </section>
 
 
+  @if (mensaje()) {
+  <p class="exito" role="status">{{ mensaje() }}</p>
+  }
+  @if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="tarjeta">
+    <h2>Reservas ({{ reservasFiltradas().length }})</h2>
+
+    @if (cargando()) {
+    <p>Cargando reservas...</p>
+    } @else if (reservasFiltradas().length === 0) {
+    <p>No hay reservas con esos filtros.</p>
+    } @else {
+    <div class="tabla-contenedor">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Horario</th>
+            <th scope="col">Cliente</th>
+            <th scope="col">Servicio</th>
+            <th scope="col">Modalidad</th>
+            <th scope="col">Precio</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of reservasFiltradas(); track r.id) {
+          <tr>
+            <td>{{ r.fecha }}</td>
+            <td>{{ r.horaInicio }} – {{ r.horaFin }}</td>
+            <td>
+              {{ contactoReserva(r) }}
+            </td>
+            <td>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</td>
+            <td>{{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</td>
+            <td>${{ r.precio }}</td>
+            <td><span [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span></td>
+            <td class="acciones">
+              @if (puedeMarcarAtendida(r)) {
+              <button type="button" class="atendida" [disabled]="procesandoId() === r.id" (click)="marcarAtendida(r)">
+                Atendida
+              </button>
+              }
+              @if (puedeCancelar(r)) {
+              <button type="button" class="cancelar" [disabled]="procesandoId() === r.id" (click)="cancelar(r)">
+                Cancelar
+              </button>
+              }
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    }
+  </section>
+
+  <!-- Herramientas técnicas (auditoría y migración de bloques) -->
+  <details class="tecnico">
+    <summary><app-icono nombre="ajustes" [tamano]="18" /> Herramientas técnicas: auditoría y migración</summary>
   <section class="tarjeta" aria-labelledby="titulo-auditoria">
 
     <h2 id="titulo-auditoria">Auditoría de reservas</h2>
@@ -230,64 +299,5 @@
 
 
 
-  @if (mensaje()) {
-  <p class="exito" role="status">{{ mensaje() }}</p>
-  }
-  @if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-  }
-
-  <section class="tarjeta">
-    <h2>Reservas ({{ reservasFiltradas().length }})</h2>
-
-    @if (cargando()) {
-    <p>Cargando reservas...</p>
-    } @else if (reservasFiltradas().length === 0) {
-    <p>No hay reservas con esos filtros.</p>
-    } @else {
-    <div class="tabla-contenedor">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Horario</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Servicio</th>
-            <th scope="col">Modalidad</th>
-            <th scope="col">Precio</th>
-            <th scope="col">Estado</th>
-            <th scope="col">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of reservasFiltradas(); track r.id) {
-          <tr>
-            <td>{{ r.fecha }}</td>
-            <td>{{ r.horaInicio }} – {{ r.horaFin }}</td>
-            <td>
-              {{ contactoReserva(r) }}
-            </td>
-            <td>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</td>
-            <td>{{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}</td>
-            <td>${{ r.precio }}</td>
-            <td><span [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span></td>
-            <td class="acciones">
-              @if (puedeMarcarAtendida(r)) {
-              <button type="button" class="atendida" [disabled]="procesandoId() === r.id" (click)="marcarAtendida(r)">
-                Atendida
-              </button>
-              }
-              @if (puedeCancelar(r)) {
-              <button type="button" class="cancelar" [disabled]="procesandoId() === r.id" (click)="cancelar(r)">
-                Cancelar
-              </button>
-              }
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    }
-  </section>
-</main>
+  </details>
+</div>

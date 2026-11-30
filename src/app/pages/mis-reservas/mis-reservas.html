@@ -1,46 +1,61 @@
-<main class="pagina">
-  <header class="encabezado">
-    <a routerLink="/cliente" class="volver">← Volver al panel</a>
-    <h1>Mis reservas</h1>
+<div class="pagina pagina-angosta">
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="lista" [tamano]="26" /></span>
+    <div>
+      <h1>Mis reservas</h1>
+      <p>Consulta tus citas y cancela las que aún no empiezan.</p>
+    </div>
+    @if (reservas().length > 0) {
+      <div class="acciones-encabezado">
+        <a routerLink="/agendar" class="boton boton-primario"><app-icono nombre="mas" [tamano]="18" /> Agendar cita</a>
+      </div>
+    }
   </header>
 
   @if (mensaje()) {
-    <p class="exito" role="status">{{ mensaje() }}</p>
+    <p class="mensaje mensaje-exito" role="status"><app-icono nombre="check-circulo" /> {{ mensaje() }}</p>
   }
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
   }
 
   @if (cargando()) {
-    <p>Cargando reservas...</p>
+    <app-cargando texto="Cargando tus reservas..." />
   } @else if (reservas().length === 0) {
     <div class="tarjeta vacio">
+      <app-icono nombre="calendario" [tamano]="48" />
       <p>Todavía no tienes reservas.</p>
-      <a routerLink="/agendar" class="boton boton-primario">Agendar mi primera cita</a>
+      <a routerLink="/agendar" class="boton boton-primario"><app-icono nombre="calendario" [tamano]="18" /> Agendar mi primera cita</a>
     </div>
   } @else {
-    <a routerLink="/agendar" class="boton boton-primario nueva">Agendar otra cita</a>
-
     <ul class="lista">
       @for (r of reservas(); track r.id) {
-        <li class="tarjeta reserva">
-          <div>
+        <li class="tarjeta reserva" [class.inactiva]="r.estado !== 'CONFIRMADA'">
+          <span class="hoja-calendario" aria-hidden="true">
+            <small>{{ formatearFecha(r.fecha).split(' ')[0].slice(0, 3) }}</small>
+            <strong>{{ +r.fecha.slice(8) }}</strong>
+          </span>
+
+          <div class="datos">
             <h2>{{ nombresServicios()[r.servicioId] ?? 'Servicio' }}</h2>
-            <p>{{ formatearFecha(r.fecha) }} · {{ r.horaInicio }} – {{ r.horaFin }}</p>
-            <p class="detalle">
-              {{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }} · ${{ r.precio }}
-            </p>
+            <p class="cuando capitalizar">{{ formatearFecha(r.fecha) }}</p>
+            <ul class="detalles">
+              <li><app-icono nombre="reloj" [tamano]="15" /> {{ r.horaInicio }} – {{ r.horaFin }}</li>
+              <li>
+                <app-icono [nombre]="r.modalidad === 'DOMICILIO' ? 'domicilio' : 'consultorio'" [tamano]="15" />
+                {{ r.modalidad === 'CONSULTORIO' ? 'Consultorio' : 'Domicilio' }}
+              </li>
+              <li><app-icono nombre="dinero" [tamano]="15" /> ${{ r.precio }}</li>
+            </ul>
           </div>
 
           <div class="acciones-reserva">
-            <span class="estado" [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span>
+            <span [class]="'estado estado-' + r.estado.toLowerCase()">{{ r.estado }}</span>
 
             @if (puedeCancelar(r)) {
-              <button
-                type="button"
-                class="boton boton-secundario"
-                [disabled]="cancelandoId() === r.id"
-                (click)="cancelar(r)">
+              <button type="button" class="boton boton-peligro boton-chico"
+                [disabled]="cancelandoId() === r.id" (click)="cancelar(r)">
+                <app-icono nombre="x" [tamano]="16" />
                 {{ cancelandoId() === r.id ? 'Cancelando...' : 'Cancelar' }}
               </button>
             }
@@ -49,4 +64,4 @@
       }
     </ul>
   }
-</main>
+</div>

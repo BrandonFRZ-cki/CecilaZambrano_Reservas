@@ -4,12 +4,14 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService, perfilCompleto } from '../../services/auth';
 import { validarTelefono } from '../../utils/telefono';
+import { Icono } from '../../shared/icono/icono';
+import { Cargando } from '../../shared/cargando/cargando';
 
 type MetodoRegistro = 'TELEFONO' | 'CORREO';
 
 @Component({
   selector: 'app-registro',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icono, Cargando],
   templateUrl: './registro.html',
   styleUrl: './registro.css'
 })
@@ -21,6 +23,7 @@ export class Registro {
   error = signal('');
   cargando = signal(false);
   metodo = signal<MetodoRegistro>('TELEFONO');
+  verPassword = signal(false);
 
   // Nombre y teléfono son obligatorios siempre.
   // El correo solo es obligatorio si el cliente elige registrarse con correo.

@@ -1,81 +1,122 @@
-<main class="pagina">
-  <header class="encabezado">
-    <a routerLink="/admin" class="volver">← Volver al panel</a>
-    <h1>Clientes</h1>
-    <p>Registra clientes que agendan por teléfono o en persona y agéndales citas.</p>
+<div class="pagina">
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="usuarios" [tamano]="26" /></span>
+    <div>
+      <h1>Clientes</h1>
+      <p>{{ clientes().length }} clientes · {{ conCuenta() }} con cuenta · {{ sinCuenta() }} sin cuenta</p>
+    </div>
   </header>
 
-  <section class="tarjeta" aria-labelledby="titulo-nuevo">
-    <h2 id="titulo-nuevo">Nuevo cliente</h2>
+  <section class="tarjeta" [class.editando]="editandoId()" aria-labelledby="titulo-form">
+    <h2 id="titulo-form">
+      <app-icono [nombre]="editandoId() ? 'editar' : 'usuario-mas'" />
+      {{ editandoId() ? 'Editar cliente' : 'Nuevo cliente sin cuenta' }}
+    </h2>
+    <p class="ayuda">Para clientes que agendan por teléfono o en persona. Los clientes con cuenta editan sus propios datos.</p>
 
-    <form class="campos" [formGroup]="form" (ngSubmit)="crear()" novalidate>
-      <label>
+    <form class="campos" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <label class="campo">
         Nombre completo *
-        <input type="text" formControlName="nombre" autocomplete="off"
-          [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
+        <span class="con-icono">
+          <app-icono nombre="usuario" [tamano]="18" />
+          <input class="control" type="text" formControlName="nombre" autocomplete="off"
+            [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
+        </span>
         @if (invalido('nombre')) {
           <span id="error-nombre" class="error">Mínimo 3 letras.</span>
         }
       </label>
 
-      <label>
+      <label class="campo">
         Teléfono *
-        <input type="tel" formControlName="telefono" inputmode="tel" placeholder="0991234567"
-          [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
+        <span class="con-icono">
+          <app-icono nombre="telefono" [tamano]="18" />
+          <input class="control" type="tel" formControlName="telefono" inputmode="tel" placeholder="0991234567"
+            [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
+        </span>
         @if (invalido('telefono')) {
           <span id="error-telefono" class="error">Ejemplo: 0991234567.</span>
         }
       </label>
 
-      <button class="boton boton-primario" type="submit" [disabled]="guardando()">
-        {{ guardando() ? 'Guardando...' : 'Crear cliente' }}
-      </button>
+      <div class="botones-form">
+        @if (editandoId()) {
+          <button class="boton boton-secundario" type="button" (click)="cancelarEdicion()">Cancelar</button>
+        }
+        <button class="boton boton-primario" type="submit" [disabled]="guardando()">
+          <app-icono nombre="check" [tamano]="18" />
+          {{ guardando() ? 'Guardando...' : editandoId() ? 'Guardar cambios' : 'Crear cliente' }}
+        </button>
+      </div>
     </form>
   </section>
 
   @if (mensaje()) {
-    <p class="exito" role="status">{{ mensaje() }}</p>
+    <p class="mensaje mensaje-exito" role="status"><app-icono nombre="check-circulo" /> {{ mensaje() }}</p>
   }
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
   }
 
   <section class="tarjeta" aria-labelledby="titulo-lista">
     <div class="cabecera-lista">
-      <h2 id="titulo-lista">Lista de clientes ({{ clientesFiltrados().length }})</h2>
-      <label class="buscar">
-        <span class="visualmente-oculto">Buscar cliente</span>
-        <input type="search" placeholder="Buscar por nombre o teléfono"
-          [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
-      </label>
+      <h2 id="titulo-lista"><app-icono nombre="lista" /> Lista ({{ clientesFiltrados().length }})</h2>
+      <div class="filtros">
+        <label class="con-icono buscar">
+          <span class="visualmente-oculto">Buscar cliente</span>
+          <app-icono nombre="buscar" [tamano]="18" />
+          <input class="control" type="search" placeholder="Buscar por nombre o teléfono"
+            [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+        </label>
+        <label>
+          <span class="visualmente-oculto">Tipo de cliente</span>
+          <select class="control" [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value)">
+            <option value="TODOS">Todos</option>
+            <option value="REGISTRADO">Con cuenta</option>
+            <option value="FICHA">Sin cuenta</option>
+          </select>
+        </label>
+      </div>
     </div>
 
     @if (cargando()) {
-      <p>Cargando clientes...</p>
+      <app-cargando texto="Cargando clientes..." />
     } @else if (clientesFiltrados().length === 0) {
-      <p>No hay clientes que coincidan.</p>
+      <div class="vacio">
+        <app-icono nombre="usuarios" [tamano]="40" />
+        <p>No hay clientes que coincidan.</p>
+      </div>
     } @else {
       <ul class="lista">
         @for (c of clientesFiltrados(); track c.tipo + c.id) {
           <li class="cliente">
-            <div>
+            <span class="avatar" aria-hidden="true">{{ inicial(c.nombre) }}</span>
+            <div class="datos">
               <strong>{{ c.nombre }}</strong>
               <span class="detalle">
-                {{ c.telefono || 'Sin teléfono' }}
-                @if (c.email) { · {{ c.email }} }
-              </span>
-              <span class="tipo" [class.tipo-ficha]="c.tipo === 'FICHA'">
-                {{ c.tipo === 'FICHA' ? 'Sin cuenta' : 'Con cuenta' }}
+                <app-icono nombre="telefono" [tamano]="14" /> {{ c.telefono || 'Sin teléfono' }}
+                @if (c.email) { <span class="correo"><app-icono nombre="correo" [tamano]="14" /> {{ c.email }}</span> }
               </span>
             </div>
-            <a class="boton boton-secundario"
-              routerLink="/admin/agendar"
-              [queryParams]="{ tipo: c.tipo, cliente: c.id }">
-              Agendar cita
-            </a>
+            <span class="tipo" [class.tipo-ficha]="c.tipo === 'FICHA'">
+              {{ c.tipo === 'FICHA' ? 'Sin cuenta' : 'Con cuenta' }}
+            </span>
+            <div class="acciones">
+              @if (c.tipo === 'FICHA') {
+                <button type="button" class="boton boton-texto boton-chico" (click)="editar(c)"
+                  [attr.aria-label]="'Editar a ' + c.nombre">
+                  <app-icono nombre="editar" [tamano]="16" />
+                </button>
+              }
+              <a class="boton boton-secundario boton-chico"
+                routerLink="/admin/agendar"
+                [queryParams]="{ tipo: c.tipo, cliente: c.id }">
+                <app-icono nombre="calendario" [tamano]="16" /> Agendar
+              </a>
+            </div>
           </li>
         }
       </ul>
     }
   </section>
-</main>
+</div>

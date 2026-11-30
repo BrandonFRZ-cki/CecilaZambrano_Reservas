@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { addDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 import { db } from '../firebase';
 import { ClienteSeleccionable, FichaCliente } from '../models/cliente';
@@ -71,5 +71,20 @@ export class Clientes {
     });
 
     return { ...ficha, id: referencia.id };
+  }
+
+  // Edita una ficha. Las reservas ya hechas conservan el contacto con que se crearon.
+  async actualizarFicha(id: string, nombre: string, telefono: string): Promise<void> {
+    const telefonoNormalizado = normalizarTelefono(telefono);
+    const existentes = await this.obtenerTodos();
+
+    if (existentes.some(c => c.telefono === telefonoNormalizado && !(c.tipo === 'FICHA' && c.id === id))) {
+      throw new Error('Ya existe otro cliente con ese teléfono.');
+    }
+
+    await updateDoc(doc(db, 'clientes', id), {
+      nombre: nombre.trim(),
+      telefono: telefonoNormalizado
+    });
   }
 }

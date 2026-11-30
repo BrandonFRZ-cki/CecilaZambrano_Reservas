@@ -8,6 +8,7 @@ import { Usuarios } from '../../services/usuarios';
 import { PerfilUsuario } from '../../services/auth';
 import { Reserva } from '../../models/reserva';
 import { formatearFecha } from '../../utils/fechas';
+import { Icono } from '../../shared/icono/icono';
 import { ReservasApi } from '../../services/reservas-api';
 
 
@@ -29,7 +30,7 @@ type FiltroEstado = 'TODOS' | Reserva['estado'];
 
 @Component({
   selector: 'app-administrar-reservas',
-  imports: [RouterLink],
+  imports: [RouterLink, Icono],
   templateUrl: './administrar-reservas.html',
   styleUrl: './administrar-reservas.css'
 })

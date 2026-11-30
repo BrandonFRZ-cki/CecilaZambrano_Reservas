@@ -1,20 +1,52 @@
-<main class="contenedor-auth">
-  <div class="tarjeta formulario">
-    <h1>{{ titulo }}</h1>
-    <p>Hola, {{ nombre() }}.</p>
+<div class="pagina pagina-angosta">
+  <header class="bienvenida">
+    <p class="etiqueta"><app-icono nombre="hoja" [tamano]="16" /> Tu espacio de bienestar</p>
+    <h1>Hola, {{ nombre() }}</h1>
+    <p>¿Lista o listo para tu próxima sesión?</p>
+  </header>
 
-    <nav class="menu-panel" aria-label="Opciones del panel">
-      @if (esAdmin()) {
-        <a routerLink="/administrar-reservas" class="boton boton-primario">Administrar reservas</a>
-        <a routerLink="/admin/agendar" class="boton boton-secundario">Agendar cita a un cliente</a>
-        <a routerLink="/admin/clientes" class="boton boton-secundario">Clientes</a>
-      } @else {
-        <a routerLink="/agendar" class="boton boton-primario">Agendar cita</a>
-        <a routerLink="/mis-reservas" class="boton boton-secundario">Mis reservas</a>
-      }
-    </nav>
-    <button class="boton boton-secundario" type="button" (click)="salir()">
-      Cerrar sesión
-    </button>
+  @if (cargando()) {
+    <app-cargando texto="Buscando tus citas..." />
+  } @else if (proxima(); as cita) {
+    <section class="tarjeta proxima" aria-labelledby="titulo-proxima">
+      <span class="hoja-calendario" aria-hidden="true">
+        <small>{{ formatearFecha(cita.fecha).split(' ')[0] }}</small>
+        <strong>{{ +cita.fecha.slice(8) }}</strong>
+      </span>
+      <div class="proxima-datos">
+        <p class="etiqueta">Tu próxima cita</p>
+        <h2 id="titulo-proxima" class="capitalizar">{{ formatearFecha(cita.fecha) }}</h2>
+        <ul>
+          <li><app-icono nombre="reloj" [tamano]="16" /> {{ cita.horaInicio }} – {{ cita.horaFin }}</li>
+          <li>
+            <app-icono [nombre]="cita.modalidad === 'DOMICILIO' ? 'domicilio' : 'consultorio'" [tamano]="16" />
+            {{ cita.modalidad === 'DOMICILIO' ? 'A domicilio' : 'En el consultorio' }}
+          </li>
+          <li><app-icono nombre="dinero" [tamano]="16" /> ${{ cita.precio }}</li>
+        </ul>
+      </div>
+      <a routerLink="/mis-reservas" class="boton boton-secundario">Ver detalle</a>
+    </section>
+  } @else {
+    <section class="tarjeta sin-citas">
+      <span class="burbuja-icono grande"><app-icono nombre="calendario" [tamano]="34" /></span>
+      <div>
+        <h2>No tienes citas próximas</h2>
+        <p>Reserva tu sesión en el día y la hora que mejor te queden.</p>
+      </div>
+    </section>
+  }
+
+  <div class="accesos">
+    <a routerLink="/agendar" class="tarjeta acceso principal">
+      <span class="burbuja-icono"><app-icono nombre="calendario" [tamano]="26" /></span>
+      <strong>Agendar cita</strong>
+      <span>Elige modalidad, día y hora</span>
+    </a>
+    <a routerLink="/mis-reservas" class="tarjeta acceso">
+      <span class="burbuja-icono"><app-icono nombre="lista" [tamano]="26" /></span>
+      <strong>Mis reservas</strong>
+      <span>{{ reservas().length }} en total · {{ totalAtendidas() }} atendidas</span>
+    </a>
   </div>
-</main>
+</div>

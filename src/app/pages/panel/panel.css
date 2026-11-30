@@ -1,7 +1,51 @@
+.bienvenida h1 { margin: 0.3rem 0 0.2rem; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.bienvenida p:last-child { margin: 0; color: var(--gris); }
 
-.menu-panel {
+.proxima {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  background: radial-gradient(circle at 100% 0%, var(--verde-suave), transparent 60%), #fff;
+  animation: acercar 0.35s ease both;
+}
+.proxima-datos { flex: 1; min-width: 200px; }
+.proxima-datos h2 { margin: 0.15rem 0 0.5rem;  font-size: 1.4rem; }
+.proxima-datos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+.proxima-datos li { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--verde-oscuro); font-weight: 600; }
+
+.hoja-calendario {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  align-items: center;
+  width: 86px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  border: 1.5px solid var(--verde-borde);
+  box-shadow: var(--sombra);
 }
-.menu-panel .boton { text-align: center; }
+.hoja-calendario small { width: 100%; text-align: center; background: var(--degradado); color: #fff; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 0.25rem 0; }
+.hoja-calendario strong { font-size: 2.3rem; line-height: 1.4; color: var(--verde-oscuro); }
+
+.sin-citas { display: flex; align-items: center; gap: 1.1rem; }
+.sin-citas h2 { margin: 0 0 0.2rem; font-size: 1.2rem; }
+.sin-citas p { margin: 0; color: var(--gris); }
+.burbuja-icono.grande { width: 68px; height: 68px; border-radius: 20px; }
+
+.accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.acceso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: var(--texto);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.acceso strong { font-size: 1.15rem; }
+.acceso span:not(.burbuja-icono) { color: var(--gris); font-size: 0.9rem; }
+.acceso .burbuja-icono { margin-bottom: 0.4rem; }
+.acceso:hover { transform: translateY(-3px); box-shadow: var(--sombra-fuerte); }
+.acceso.principal { background: var(--degradado); color: #fff; }
+.acceso.principal span:not(.burbuja-icono) { color: rgb(255 255 255 / 0.9); }
+.acceso.principal .burbuja-icono { background: rgb(255 255 255 / 0.22); color: #fff; }

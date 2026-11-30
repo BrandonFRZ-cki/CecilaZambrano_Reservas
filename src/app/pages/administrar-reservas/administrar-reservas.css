@@ -75,3 +75,8 @@ th { background: var(--arena); font-weight: 600; }
   background: #e3f1dc;
   color: var(--verde-oscuro);
 }
+
+.tecnico { background: #fff; border-radius: var(--radio); box-shadow: var(--sombra); padding: 0.9rem 1.2rem; }
+.tecnico summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 700; color: var(--gris); }
+.tecnico[open] summary { margin-bottom: 1rem; }
+.tecnico .tarjeta { box-shadow: none; border: 1px solid var(--arena-oscura); margin-top: 0.75rem; }

@@ -9,11 +9,13 @@ import { Reserva } from '../../models/reserva';
 
 import { ReservasApi } from '../../services/reservas-api';
 import { formatearFecha } from '../../utils/fechas';
+import { Icono } from '../../shared/icono/icono';
+import { Cargando } from '../../shared/cargando/cargando';
 
 
 @Component({
   selector: 'app-mis-reservas',
-  imports: [RouterLink],
+  imports: [RouterLink, Icono, Cargando],
   templateUrl: './mis-reservas.html',
   styleUrl: './mis-reservas.css'
 })
