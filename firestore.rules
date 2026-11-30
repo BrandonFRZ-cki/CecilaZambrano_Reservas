@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 service cloud.firestore {
@@ -95,39 +94,131 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Reservas privadas.
+    // ---------- Reservas ----------
+    // Se crean y cancelan con transacciones desde Angular (services/reservas-seguras.ts).
+    // Estas reglas son la protección real: validan quién reserva, el servicio, el precio,
+    // que la fecha sea futura y que el horario quede ocupado en la misma operación.
+
+    function servicioDe(id) {
+      return get(/databases/$(database)/documents/servicios/$(id)).data;
+    }
+
+    function reservaDespues(id) {
+      return getAfter(/databases/$(database)/documents/reservas/$(id)).data;
+    }
+
+    function reservaAntes(id) {
+      return get(/databases/$(database)/documents/reservas/$(id)).data;
+    }
+
+    // ID del bloque de 15 minutos: "recurso_fecha_HHMM".
+    function idBloque(recursoId, fecha, hora) {
+      return recursoId + '_' + fecha + '_' + hora.replace(':', '');
+    }
+
+    function esAnonimo() {
+      return logueado() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    // Quién puede figurar como cliente de una reserva nueva.
+    function clienteValido(r) {
+      return (noAnonimo() && r.clienteId == request.auth.uid && r.tipoCliente == 'REGISTRADO')
+        || (esAnonimo() && r.clienteId == request.auth.uid && r.tipoCliente == 'INVITADO'
+            && r.invitadoNombre is string && r.invitadoNombre.size() >= 3
+            && r.invitadoTelefono is string && r.invitadoTelefono.size() >= 7)
+        || (esAdmin() && r.tipoCliente in ['REGISTRADO', 'FICHA']);
+    }
+
+    function precioValido(r) {
+      let s = servicioDe(r.servicioId);
+      return (r.modalidad == 'CONSULTORIO' && r.precio == s.precioConsultorio)
+        || (r.modalidad == 'DOMICILIO' && r.precio == s.precioDomicilio);
+    }
+
     match /reservas/{reservaId} {
 
+      // Solo el dueño o el administrador.
       allow read: if logueado()
+        && (resource.data.clienteId == request.auth.uid || esAdmin());
+
+      allow create: if logueado()
+        && request.resource.data.estado == 'CONFIRMADA'
+        && request.resource.data.recursoId == 'cecilia'
+        && request.resource.data.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.horaInicio.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && request.resource.data.horaFin.matches('^[0-2][0-9]:[0-5][0-9]$')
+        && request.resource.data.horaInicio < request.resource.data.horaFin
+        // La fecha debe ser futura (hora del servidor).
+        && request.resource.data.inicio is timestamp
+        && request.resource.data.inicio > request.time
+        && request.resource.data.modalidad in ['CONSULTORIO', 'DOMICILIO']
+        && servicioDe(request.resource.data.servicioId).activo == true
+        && precioValido(request.resource.data)
+        && clienteValido(request.resource.data)
+        // El primer bloque del horario debe quedar ocupado por esta misma reserva.
+        && getAfter(/databases/$(database)/documents/bloquesOcupados/$(idBloque(
+             request.resource.data.recursoId, request.resource.data.fecha, request.resource.data.horaInicio
+           ))).data.reservaId == reservaId
+        && existsAfter(/databases/$(database)/documents/horariosOcupados/$(reservaId));
+
+      // Cliente: cancela su reserva confirmada antes de que empiece.
+      // Administrador: cancela o marca como atendida. CANCELADA y ATENDIDA son finales.
+      allow update: if logueado()
+        && resource.data.estado == 'CONFIRMADA'
+        && soloCambia(['estado'])
         && (
-          resource.data.clienteId == request.auth.uid ||
-          esAdmin()
+          (resource.data.clienteId == request.auth.uid
+            && request.resource.data.estado == 'CANCELADA'
+            && (!('inicio' in resource.data) || resource.data.inicio > request.time))
+          || (esAdmin() && request.resource.data.estado in ['CANCELADA', 'ATENDIDA'])
         );
 
-      // Se crean y cancelan mediante la API.
-      allow create, delete: if false;
-
-      // El administrador puede marcar como atendida.
-      allow update: if esAdmin()
-        && resource.data.estado == 'CONFIRMADA'
-        && request.resource.data.estado == 'ATENDIDA'
-        && soloCambia(['estado']);
+      // Nunca se borran: se conserva el historial.
+      allow delete: if false;
     }
 
-    // Ocupaciones del sistema anterior.
-    match /horariosOcupados/{reservaId} {
-
-      allow read: if true;
-
-      allow create, update, delete: if false;
-    }
-
-    // Bloques nuevos de 15 minutos.
+    // ---------- Bloques de 15 minutos ----------
+    // Un bloque solo se puede CREAR si no existe (crear sobre uno existente cuenta como
+    // "update", que está prohibido). Así dos reservas simultáneas no pueden ocupar el mismo horario.
     match /bloquesOcupados/{bloqueId} {
 
       allow read: if true;
 
-      allow create, update, delete: if false;
+      allow create: if logueado()
+        && bloqueId == idBloque(request.resource.data.recursoId, request.resource.data.fecha, request.resource.data.horaInicio)
+        && reservaDespues(request.resource.data.reservaId).estado == 'CONFIRMADA'
+        && reservaDespues(request.resource.data.reservaId).recursoId == request.resource.data.recursoId
+        && reservaDespues(request.resource.data.reservaId).fecha == request.resource.data.fecha
+        && request.resource.data.horaInicio >= reservaDespues(request.resource.data.reservaId).horaInicio
+        && request.resource.data.horaInicio < reservaDespues(request.resource.data.reservaId).horaFin
+        && (reservaDespues(request.resource.data.reservaId).clienteId == request.auth.uid || esAdmin());
+
+      // Se libera solo cuando su reserva queda cancelada.
+      allow delete: if logueado()
+        && reservaDespues(resource.data.reservaId).estado == 'CANCELADA'
+        && (reservaAntes(resource.data.reservaId).clienteId == request.auth.uid || esAdmin());
+
+      allow update: if false;
+    }
+
+    // ---------- Horarios ocupados (copia sin datos personales, mismo ID que la reserva) ----------
+    match /horariosOcupados/{reservaId} {
+
+      allow read: if true;
+
+      allow create: if logueado()
+        && reservaDespues(reservaId).estado == 'CONFIRMADA'
+        && reservaDespues(reservaId).recursoId == request.resource.data.recursoId
+        && reservaDespues(reservaId).fecha == request.resource.data.fecha
+        && reservaDespues(reservaId).horaInicio == request.resource.data.horaInicio
+        && reservaDespues(reservaId).horaFin == request.resource.data.horaFin
+        && (reservaDespues(reservaId).clienteId == request.auth.uid || esAdmin());
+
+      allow delete: if logueado()
+        && reservaDespues(reservaId).estado == 'CANCELADA'
+        && (reservaAntes(reservaId).clienteId == request.auth.uid || esAdmin());
+
+      allow update: if false;
     }
 
   }

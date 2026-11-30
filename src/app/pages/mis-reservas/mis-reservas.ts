@@ -7,7 +7,7 @@ import { ReservasFirestore } from '../../services/reservas-firestore';
 import { Servicios } from '../../services/servicios';
 import { Reserva } from '../../models/reserva';
 
-import { ReservasApi } from '../../services/reservas-api';
+import { ReservasSeguras } from '../../services/reservas-seguras';
 import { formatearFecha } from '../../utils/fechas';
 import { Icono } from '../../shared/icono/icono';
 import { Cargando } from '../../shared/cargando/cargando';
@@ -24,7 +24,7 @@ export class MisReservas implements OnInit {
   private reglas = inject(Reservas);
   private reservasFirestore = inject(ReservasFirestore);
   private serviciosFirestore = inject(Servicios);
-  private reservasApi = inject(ReservasApi);
+  private reservasApi = inject(ReservasSeguras);
 
 
   readonly formatearFecha = formatearFecha;

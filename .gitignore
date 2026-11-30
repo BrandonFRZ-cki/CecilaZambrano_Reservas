@@ -43,3 +43,8 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 src/environments/environment.ts
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log

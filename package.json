@@ -7,7 +7,8 @@
     "prebuild": "node scripts/generar-environment.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "reglas": "npx firebase-tools deploy --only firestore:rules"
   },
   "private": true,
   "engines": {
@@ -22,7 +23,6 @@
     "@angular/platform-browser": "^22.2.0",
     "@angular/router": "^22.2.0",
     "firebase": "^13.4.0",
-    "firebase-admin": "^13.10.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -30,8 +30,6 @@
     "@angular/build": "^22.2.6",
     "@angular/cli": "^22.2.6",
     "@angular/compiler-cli": "^22.2.0",
-    "@types/node": "^26.6.11",
-    "@vercel/node": "^34.0.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

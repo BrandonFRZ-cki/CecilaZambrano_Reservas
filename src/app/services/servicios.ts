@@ -10,7 +10,7 @@ import {
 import { db } from '../firebase';
 import { Servicio } from '../models/servicio';
 
-// Duraciones permitidas por la regla de negocio (y validadas en la API).
+// Duraciones permitidas por la regla de negocio (validadas también en la transacción de reserva).
 export const DURACIONES_PERMITIDAS = [45, 60] as const;
 
 export type DatosServicio = Omit<Servicio, 'id' | 'activo'>;

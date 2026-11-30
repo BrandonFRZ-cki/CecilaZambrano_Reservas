@@ -19,7 +19,7 @@ import { Bloqueo, HORARIO_INICIAL, HorarioAtencion, HorarioDia } from '../models
 // - configuracion/horario: { dias: { "0": {abierto, inicio, fin}, ..., "6": {...} } }
 // - bloqueos/{id}: { fecha, horaInicio?, horaFin?, motivo? }
 // Todos pueden leerlos (para mostrar disponibilidad); solo el ADMIN los modifica.
-// La API de reservas valida contra estos mismos datos.
+// La transacción de reserva (services/reservas-seguras.ts) valida contra estos mismos datos.
 @Injectable({
   providedIn: 'root'
 })
