@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Prototipo demostrativo de reservas de Cecilia Zambrano">
+  <title>Cecilia Zambrano | Prototipo de reservas</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#reserva">Saltar al formulario</a>
+  <header class="cabecera">
+    <a class="marca" href="#inicio" aria-label="Inicio Cecilia Zambrano"><img src="logo.png" alt="Cecilia Zambrano, logo" width="160"></a>
+    <nav aria-label="Navegación principal"><a href="#servicios">Servicios</a><a href="#reserva">Reservar</a><a href="#mis-citas">Mis citas de demostración</a></nav>
+  </header>
+  <main id="inicio">
+    <section class="hero" aria-labelledby="titulo">
+      <div><p class="eyebrow">Masoterapia y quiropráctica</p><h1 id="titulo">Reserva un momento para tu bienestar</h1><p>Consulta los servicios, elige una fecha y selecciona uno de los horarios de ejemplo.</p><a class="boton" href="#reserva">Agendar cita</a></div>
+      <aside class="aviso" aria-label="Acerca de este prototipo"><h2>Prototipo académico</h2><p>Esta página es una demostración de HTML, CSS y JavaScript. No se conecta a Firebase ni realiza reservas reales.</p></aside>
+    </section>
+    <section id="servicios" class="seccion" aria-labelledby="titulo-servicios"><h2 id="titulo-servicios">Servicios de ejemplo</h2>
+      <div class="tarjetas">
+        <article class="tarjeta"><h3>Masaje general</h3><p>Sesión orientada al bienestar físico.</p><p><strong>60 minutos</strong></p><p>Consultorio: $25 · Domicilio: $30</p></article>
+        <article class="tarjeta"><h3>Sesión corta (demostración)</h3><p>Servicio ficticio para observar la selección de duración.</p><p><strong>45 minutos</strong></p><p>Consultorio: $20 · Domicilio: $25</p></article>
+      </div>
+    </section>
+    <section id="reserva" class="seccion" aria-labelledby="titulo-reserva"><h2 id="titulo-reserva">Agendar cita de demostración</h2><p class="subtitulo">Horario ilustrativo: lunes a sábado, 08:00–21:00. El día actual y las horas pasadas se excluyen automáticamente.</p>
+      <form id="form-reserva" class="formulario" novalidate>
+        <div class="campos">
+          <label for="nombre">Nombre completo <span aria-hidden="true">*</span><input id="nombre" name="nombre" required minlength="3" maxlength="80" autocomplete="name" placeholder="Ejemplo: Ana Pérez"></label>
+          <label for="telefono">Teléfono <span aria-hidden="true">*</span><input id="telefono" name="telefono" type="tel" inputmode="tel" required pattern="[+]?[0-9 -]{7,20}" autocomplete="tel" placeholder="0991234567"></label>
+          <label for="servicio">Servicio <span aria-hidden="true">*</span><select id="servicio" name="servicio"><option value="60">Masaje general (60 min)</option><option value="45">Sesión corta (45 min)</option></select></label>
+          <label for="modalidad">Modalidad <span aria-hidden="true">*</span><select id="modalidad" name="modalidad"><option value="CONSULTORIO">Consultorio</option><option value="DOMICILIO">Domicilio</option></select></label>
+          <label for="fecha">Fecha <span aria-hidden="true">*</span><input id="fecha" name="fecha" type="date" required></label>
+          <label for="hora">Hora <span aria-hidden="true">*</span><select id="hora" name="hora" required></select></label>
+        </div>
+        <p id="detalle" class="detalle" aria-live="polite"></p>
+        <p id="mensaje" class="mensaje" role="status" aria-live="polite"></p>
+        <button class="boton" type="submit">Confirmar reserva de demostración</button>
+      </form>
+    </section>
+    <section id="mis-citas" class="seccion" aria-labelledby="titulo-citas"><h2 id="titulo-citas">Mis citas de demostración</h2><p>Las citas creadas aquí se conservan solamente en la pestaña actual mientras está abierta. No corresponden a clientes reales.</p><div id="lista-reservas" class="reservas" aria-live="polite"></div></section>
+  </main>
+  <footer class="pie"><p>Cecilia Zambrano · Prototipo académico retrospectivo de Fase I</p><p>HTML5 · CSS3 · JavaScript · Sin conexión a Firebase</p></footer>
+</body>
+</html>
