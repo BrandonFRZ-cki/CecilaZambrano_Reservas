@@ -1,37 +1,53 @@
-<main class="contenedor-auth">
-  <form class="tarjeta formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-    <h1>Completa tus datos</h1>
-    <p>Necesitamos tu nombre y teléfono para confirmar tus citas.</p>
+<div class="acceso">
+  <aside class="acceso-marca" aria-hidden="true">
+    <img src="logo-web.png" alt="" class="logo-grande" />
+    <h2>¡Ya casi terminamos!</h2>
+    <p>Con tu teléfono podemos confirmar o reprogramar tus citas si hace falta.</p>
+  </aside>
 
-    <label>
-      Nombre completo *
-      <input type="text" formControlName="nombre" autocomplete="name"
-        [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
-    </label>
-    @if (invalido('nombre')) {
-      <p id="error-nombre" class="error">Escribe tu nombre (mínimo 3 letras).</p>
-    }
+  <main class="acceso-panel">
+    <form class="formulario" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <img src="logo-web.png" alt="Cecilia Zambrano" class="logo-movil" />
 
-    <label>
-      Teléfono celular *
-      <input type="tel" formControlName="telefono" autocomplete="tel" inputmode="tel"
-        placeholder="0991234567"
-        [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
-    </label>
-    @if (invalido('telefono')) {
-      <p id="error-telefono" class="error">Escribe un teléfono válido, por ejemplo 0991234567.</p>
-    }
+      <h1>Completa tus datos</h1>
+      <p class="subtitulo-acceso">Necesitamos tu nombre y teléfono para confirmar tus citas.</p>
 
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
+      <label>
+        Nombre completo *
+        <span class="con-icono">
+          <app-icono nombre="usuario" [tamano]="18" />
+          <input type="text" formControlName="nombre" autocomplete="name"
+            [attr.aria-invalid]="invalido('nombre')" aria-describedby="error-nombre" />
+        </span>
+      </label>
+      @if (invalido('nombre')) {
+        <p id="error-nombre" class="error">Escribe tu nombre (mínimo 3 letras).</p>
+      }
 
-    <button class="boton boton-primario" type="submit" [disabled]="guardando()">
-      {{ guardando() ? 'Guardando...' : 'Guardar y continuar' }}
-    </button>
+      <label>
+        Teléfono celular *
+        <span class="con-icono">
+          <app-icono nombre="telefono" [tamano]="18" />
+          <input type="tel" formControlName="telefono" autocomplete="tel" inputmode="tel" placeholder="0991234567"
+            [attr.aria-invalid]="invalido('telefono')" aria-describedby="error-telefono" />
+        </span>
+      </label>
+      @if (invalido('telefono')) {
+        <p id="error-telefono" class="error">Escribe un teléfono válido, por ejemplo 0991234567.</p>
+      }
 
-    <button class="boton boton-secundario" type="button" (click)="salir()">
-      Cerrar sesión
-    </button>
-  </form>
-</main>
+      @if (error()) {
+        <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
+      }
+
+      <button class="boton boton-primario boton-bloque" type="submit" [disabled]="guardando()">
+        <app-icono nombre="check" [tamano]="18" />
+        {{ guardando() ? 'Guardando...' : 'Guardar y continuar' }}
+      </button>
+
+      <button class="boton boton-texto" type="button" (click)="salir()">
+        <app-icono nombre="salir" [tamano]="18" /> Cerrar sesión
+      </button>
+    </form>
+  </main>
+</div>

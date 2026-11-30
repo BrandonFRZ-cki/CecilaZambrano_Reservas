@@ -1,34 +1,19 @@
-
-.acceso-google {
-  width: 100%;
-  margin-top: 20px;
-  text-align: center;
-}
-
-.acceso-google p {
-  color: #66736a;
-  font-size: 14px;
-  margin-bottom: 14px;
-}
-
-.boton-google {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  background: #ffffff;
-  color: #26352b;
-  border: 1px solid #cbd5cc;
-  border-radius: 8px;
-  font: inherit;
-  font-weight: 600;
+.selector-metodo { border: 0; padding: 0; margin: 0; }
+.selector-metodo legend { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.45rem; padding: 0; }
+.opciones-metodo { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.opcion-tarjeta {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem !important;
+  padding: 0.75rem;
+  border: 1.5px solid var(--borde);
+  border-radius: var(--radio-sm);
   cursor: pointer;
+  color: var(--gris);
+  transition: all 0.15s ease;
 }
-
-.boton-google:hover {
-  background: #f2f6f0;
-}
-
-.boton-google:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.opcion-tarjeta input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opcion-tarjeta:hover { border-color: var(--verde-borde); }
+.opcion-tarjeta.activa { border-color: var(--verde); background: var(--verde-suave); color: var(--verde-oscuro); box-shadow: 0 0 0 3px rgb(124 181 75 / 0.18); }
+.opcion-tarjeta:has(input:focus-visible) { outline: 3px solid var(--verde-claro); outline-offset: 2px; }

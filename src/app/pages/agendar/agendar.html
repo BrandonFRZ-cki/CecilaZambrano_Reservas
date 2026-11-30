@@ -1,290 +1,247 @@
+<div class="pagina pagina-angosta">
 
-<main class="pagina">
-
-  <header class="encabezado">
-    @if (modoAdmin) {
-      <a routerLink="/admin" class="volver">← Volver al panel</a>
-    } @else {
-      <a routerLink="/" class="volver">← Volver al inicio</a>
-    }
-
-    <h1>
-      {{ modoAdmin ? 'Agendar cita para un cliente' : rutaInvitado ? 'Reservar sin cuenta' : 'Agendar cita' }}
-    </h1>
-
-    <p>Lunes a sábado, de 08:00 a 21:00.</p>
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="calendario" [tamano]="26" /></span>
+    <div>
+      <h1>{{ modoAdmin ? 'Agendar cita a un cliente' : rutaInvitado ? 'Reservar sin cuenta' : 'Agenda tu cita' }}</h1>
+      <p>Elige cómo quieres tu sesión, el día y la hora. Solo te tomará un minuto.</p>
+    </div>
   </header>
 
-  @if (mensajeExito()) {
+  @if (cargandoInicial()) {
+    <app-cargando texto="Preparando la agenda..." />
+  } @else if (mensajeExito()) {
 
-    <section class="tarjeta" role="status">
-      <h2>Reserva confirmada</h2>
-
+    <section class="tarjeta exito-reserva" role="status">
+      <span class="sello"><app-icono nombre="check" [tamano]="40" [grosor]="2.5" /></span>
+      <h2>¡Cita confirmada!</h2>
       <p>{{ mensajeExito() }}</p>
-
-      @if (modoAdmin) {
-        <div class="acciones-exito">
-          <button type="button" class="boton boton-primario" (click)="nuevaCita()">Agendar otra cita</button>
-          <a routerLink="/administrar-reservas" class="boton boton-secundario">Ver reservas</a>
-        </div>
-      } @else {
-        <a routerLink="/">
-          Volver al inicio
-        </a>
-      }
+      <div class="acciones-exito">
+        <button type="button" class="boton boton-primario" (click)="nuevaCita()">
+          <app-icono nombre="mas" [tamano]="18" /> Agendar otra cita
+        </button>
+        @if (modoAdmin) {
+          <a routerLink="/administrar-reservas" class="boton boton-secundario">
+            <app-icono nombre="lista" [tamano]="18" /> Ver reservas
+          </a>
+        } @else {
+          <a routerLink="/" class="boton boton-secundario">
+            <app-icono nombre="casa" [tamano]="18" /> Volver al inicio
+          </a>
+        }
+      </div>
     </section>
 
   } @else {
 
+    <!-- Indicador de pasos -->
+    <ol class="pasos" aria-label="Pasos de la reserva">
+      @for (p of pasos(); track p.texto; let i = $index) {
+        <li [class.listo]="p.listo" [class.actual]="i === pasoActual()" [attr.aria-current]="i === pasoActual() ? 'step' : null">
+          <span class="numero">
+            @if (p.listo) { <app-icono nombre="check" [tamano]="14" [grosor]="3" /> } @else { {{ i + 1 }} }
+          </span>
+          <span class="texto-paso">{{ p.texto }}</span>
+        </li>
+      }
+    </ol>
+
+    <!-- Cliente (solo administración) -->
     @if (modoAdmin) {
       <section class="tarjeta paso" aria-labelledby="paso-cliente">
-        <h2 id="paso-cliente">Cliente</h2>
-
-        <div class="campos">
-          <label>
-            Elige el cliente *
-            <select
-              [value]="cliente() ? cliente()!.tipo + ':' + cliente()!.id : ''"
-              (change)="elegirCliente($any($event.target).value)">
-              <option value="" disabled>Selecciona un cliente</option>
-              @for (c of clientes(); track c.tipo + c.id) {
-                <option [value]="c.tipo + ':' + c.id">
-                  {{ c.nombre }} · {{ c.telefono || 'sin teléfono' }}{{ c.tipo === 'FICHA' ? ' (sin cuenta)' : '' }}
-                </option>
-              }
-            </select>
-          </label>
-        </div>
-
-        <p class="detalle">
-          ¿No está en la lista? <a routerLink="/admin/clientes">Crear cliente nuevo</a>
-        </p>
+        <h2 id="paso-cliente"><app-icono nombre="usuario" /> ¿Para quién es la cita?</h2>
+        <label class="campo">
+          <span class="visualmente-oculto">Cliente</span>
+          <select
+            [value]="cliente() ? cliente()!.tipo + ':' + cliente()!.id : ''"
+            (change)="elegirCliente($any($event.target).value)">
+            <option value="" disabled>Selecciona un cliente</option>
+            @for (c of clientes(); track c.tipo + c.id) {
+              <option [value]="c.tipo + ':' + c.id">
+                {{ c.nombre }} · {{ c.telefono || 'sin teléfono' }}{{ c.tipo === 'FICHA' ? ' (sin cuenta)' : '' }}
+              </option>
+            }
+          </select>
+        </label>
+        <p class="ayuda">¿No está en la lista? <a routerLink="/admin/clientes">Crear cliente nuevo</a></p>
       </section>
     }
 
-    <section class="tarjeta paso"
-             aria-labelledby="paso-servicio">
-
-      <h2 id="paso-servicio">
-        1. Elige el servicio
-      </h2>
-
-      @if (cargandoServicios()) {
-        <p>Cargando servicios...</p>
-      } @else if (servicios().length === 0) {
-        <p>No hay servicios disponibles.</p>
+    <!-- Servicio: si solo hay uno, se muestra como resumen -->
+    @if (verServicios()) {
+      @if (servicios().length === 0) {
+        <div class="tarjeta vacio">
+          <app-icono nombre="hoja" [tamano]="40" />
+          <p>Por ahora no hay servicios disponibles.</p>
+        </div>
+      } @else if (unSoloServicio()) {
+        <div class="servicio-unico">
+          <span class="burbuja-icono"><app-icono nombre="hoja" /></span>
+          <div>
+            <strong>{{ servicio()!.nombre }}</strong>
+            <span>{{ servicio()!.descripcion }} · {{ servicio()!.duracionMinutos }} min</span>
+          </div>
+        </div>
       } @else {
-
-        <div class="opciones"
-             role="radiogroup"
-             aria-labelledby="paso-servicio">
-
-          @for (s of servicios(); track s.id) {
-
-            <button
-              type="button"
-              class="opcion"
-              role="radio"
-              [attr.aria-checked]="servicioId() === s.id"
-              [class.seleccionada]="servicioId() === s.id"
-              (click)="elegirServicio(s.id!)">
-
-              <strong>{{ s.nombre }}</strong>
-
-              <span>{{ s.descripcion }}</span>
-
-              <span class="detalle">
-                {{ s.duracionMinutos }} min ·
-                Consultorio ${{ s.precioConsultorio }} ·
-                Domicilio ${{ s.precioDomicilio }}
-              </span>
-
-            </button>
-
-          }
-
-        </div>
-      }
-    </section>
-
-    @if (servicio()) {
-
-      <section class="tarjeta paso"
-               aria-labelledby="paso-fecha">
-
-        <h2 id="paso-fecha">
-          2. Modalidad y fecha
-        </h2>
-
-        <div class="campos">
-
-          <label>
-            Modalidad
-
-            <select
-              [value]="modalidad()"
-              (change)="elegirModalidad($any($event.target).value)">
-
-              <option value="CONSULTORIO">
-                Consultorio — ${{ servicio()!.precioConsultorio }}
-              </option>
-
-              <option value="DOMICILIO">
-                Domicilio — ${{ servicio()!.precioDomicilio }}
-              </option>
-
-            </select>
-          </label>
-
-          <label>
-            Fecha
-
-            <input
-              type="date"
-              [min]="hoy"
-              [value]="fecha()"
-              (change)="elegirFecha($any($event.target).value)" />
-          </label>
-
-        </div>
-      </section>
-    }
-
-    @if (servicio() && fecha()) {
-
-      <section class="tarjeta paso"
-               aria-labelledby="paso-hora">
-
-        <h2 id="paso-hora">
-          3. Elige la hora
-        </h2>
-
-        @if (cargandoHorarios()) {
-
-          <p>Consultando disponibilidad...</p>
-
-        } @else if (horarios().length === 0) {
-
-          <p>No hay horarios disponibles ese día.</p>
-
-        } @else {
-
-          <div class="horas"
-               role="radiogroup"
-               aria-labelledby="paso-hora">
-
-            @for (h of horarios(); track h) {
-
-              <button
-                type="button"
-                class="hora"
-                role="radio"
-                [attr.aria-checked]="hora() === h"
-                [class.seleccionada]="hora() === h"
-                (click)="elegirHora(h)">
-
-                {{ h }}
-
+        <section class="tarjeta paso" aria-labelledby="paso-servicio">
+          <h2 id="paso-servicio"><app-icono nombre="hoja" /> Elige el servicio</h2>
+          <div class="opciones" role="radiogroup" aria-labelledby="paso-servicio">
+            @for (s of servicios(); track s.id) {
+              <button type="button" class="opcion" role="radio"
+                [attr.aria-checked]="servicioId() === s.id"
+                [class.seleccionada]="servicioId() === s.id"
+                (click)="elegirServicio(s.id!)">
+                <strong>{{ s.nombre }}</strong>
+                <span>{{ s.descripcion }}</span>
+                <span class="detalle">{{ s.duracionMinutos }} min · desde ${{ s.precioConsultorio }}</span>
               </button>
             }
+          </div>
+        </section>
+      }
+    }
 
+    <!-- Modalidad -->
+    @if (verModalidad()) {
+      <section class="tarjeta paso" aria-labelledby="paso-modalidad">
+        <h2 id="paso-modalidad"><app-icono nombre="consultorio" /> ¿Dónde quieres tu sesión?</h2>
+        <div class="modalidades" role="radiogroup" aria-labelledby="paso-modalidad">
+          <button type="button" class="modalidad" role="radio"
+            [attr.aria-checked]="modalidad() === 'CONSULTORIO'"
+            [class.seleccionada]="modalidad() === 'CONSULTORIO'"
+            (click)="elegirModalidad('CONSULTORIO')">
+            <span class="icono-modalidad"><app-icono nombre="consultorio" [tamano]="34" /></span>
+            <strong>En el consultorio</strong>
+            <span class="detalle">Ven a nuestro espacio</span>
+            <span class="precio-modalidad">${{ servicio()!.precioConsultorio }}</span>
+          </button>
+
+          <button type="button" class="modalidad" role="radio"
+            [attr.aria-checked]="modalidad() === 'DOMICILIO'"
+            [class.seleccionada]="modalidad() === 'DOMICILIO'"
+            (click)="elegirModalidad('DOMICILIO')">
+            <span class="icono-modalidad"><app-icono nombre="domicilio" [tamano]="34" /></span>
+            <strong>A domicilio</strong>
+            <span class="detalle">Vamos hasta tu casa</span>
+            <span class="precio-modalidad">${{ servicio()!.precioDomicilio }}</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- Día y hora: primero el mes; al elegir un día, se acerca a sus horas -->
+    @if (verCalendario()) {
+      <section class="tarjeta paso" aria-labelledby="paso-dia">
+        @if (!fecha()) {
+          <h2 id="paso-dia"><app-icono nombre="calendario" /> Elige el día</h2>
+          <app-calendario
+            [minimo]="hoy"
+            [seleccionada]="fecha() || null"
+            [diaCerrado]="diaNoDisponible()"
+            (elegir)="elegirFecha($event)" />
+        } @else {
+          <div class="detalle-dia">
+            <div class="dia-elegido">
+              <span class="hoja-calendario" aria-hidden="true">
+                <small>{{ formatearFecha(fecha()).split(' ')[0] }}</small>
+                <strong>{{ +fecha().slice(8) }}</strong>
+              </span>
+              <div>
+                <h2 id="paso-dia" class="capitalizar">{{ formatearFecha(fecha()) }}</h2>
+                <p class="ayuda">Elige la hora de inicio. La sesión dura {{ servicio()!.duracionMinutos }} minutos.</p>
+              </div>
+              <button type="button" class="boton boton-texto boton-chico cambiar" (click)="cambiarDia()">
+                <app-icono nombre="calendario" [tamano]="16" /> Cambiar día
+              </button>
+            </div>
+
+            @if (cargandoHorarios()) {
+              <app-cargando texto="Buscando horas libres..." />
+            } @else if (horarios().length === 0) {
+              <div class="vacio">
+                <app-icono nombre="reloj" [tamano]="40" />
+                <p>Ese día ya no tiene horas libres.</p>
+                <button type="button" class="boton boton-secundario" (click)="cambiarDia()">Elegir otro día</button>
+              </div>
+            } @else {
+              <div class="grupos-horas">
+                @for (g of gruposHoras(); track g.titulo) {
+                  <div class="grupo">
+                    <h3><app-icono [nombre]="g.icono" [tamano]="18" /> {{ g.titulo }}</h3>
+                    <div class="horas" role="radiogroup" [attr.aria-label]="'Horas de la ' + g.titulo.toLowerCase()">
+                      @for (h of g.horas; track h) {
+                        <button type="button" class="hora" role="radio"
+                          [attr.aria-checked]="hora() === h"
+                          [class.seleccionada]="hora() === h"
+                          (click)="elegirHora(h)">
+                          {{ h }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
           </div>
         }
       </section>
     }
 
+    <!-- Confirmación -->
     @if (hora()) {
+      <section class="tarjeta paso resumen" aria-labelledby="paso-resumen">
+        <h2 id="paso-resumen"><app-icono nombre="check-circulo" /> Confirma tu cita</h2>
 
-      <section class="tarjeta paso resumen"
-               aria-labelledby="paso-resumen">
-
-        <h2 id="paso-resumen">
-          4. Confirma tu reserva
-        </h2>
-
-        <dl>
+        <ul class="lista-resumen">
           @if (modoAdmin && cliente()) {
-            <dt>Cliente</dt>
-            <dd>{{ cliente()!.nombre }} · {{ cliente()!.telefono }}</dd>
+            <li><app-icono nombre="usuario" /> <span>{{ cliente()!.nombre }} · {{ cliente()!.telefono }}</span></li>
           }
-
-          <dt>Servicio</dt>
-          <dd>{{ servicio()!.nombre }}</dd>
-
-          <dt>Fecha</dt>
-          <dd>{{ formatearFecha(fecha()) }}</dd>
-
-          <dt>Horario</dt>
-          <dd>{{ hora() }} – {{ horaFin() }}</dd>
-
-          <dt>Modalidad</dt>
-          <dd>
-            {{
-              modalidad() === 'CONSULTORIO'
-                ? 'Consultorio'
-                : 'Domicilio'
-            }}
-          </dd>
-
-          <dt>Precio</dt>
-          <dd>${{ precio() }}</dd>
-        </dl>
+          <li><app-icono nombre="hoja" /> <span>{{ servicio()!.nombre }}</span></li>
+          <li><app-icono nombre="calendario" /> <span>{{ formatearFecha(fecha()) }}</span></li>
+          <li><app-icono nombre="reloj" /> <span>{{ hora() }} – {{ horaFin() }}</span></li>
+          <li>
+            <app-icono [nombre]="modalidad() === 'DOMICILIO' ? 'domicilio' : 'consultorio'" />
+            <span>{{ modalidad() === 'CONSULTORIO' ? 'En el consultorio' : 'A domicilio' }}</span>
+          </li>
+          <li class="total"><app-icono nombre="dinero" /> <span>${{ precio() }}</span></li>
+        </ul>
 
         @if (rutaInvitado) {
-
-          <div class="campos">
-
-            <label>
-              Nombre completo
-
-              <input
-                type="text"
-                [value]="invitadoNombre()"
-                maxlength="80"
-                (input)="invitadoNombre.set($any($event.target).value)" />
+          <div class="campos-invitado">
+            <label class="campo">
+              Nombre completo *
+              <span class="con-icono">
+                <app-icono nombre="usuario" [tamano]="18" />
+                <input class="control" type="text" [value]="invitadoNombre()" maxlength="80" autocomplete="name"
+                  (input)="invitadoNombre.set($any($event.target).value)" />
+              </span>
             </label>
-
-            <label>
-              Teléfono de contacto
-
-              <input
-                type="tel"
-                [value]="invitadoTelefono()"
-                maxlength="20"
-                (input)="invitadoTelefono.set($any($event.target).value)" />
+            <label class="campo">
+              Teléfono de contacto *
+              <span class="con-icono">
+                <app-icono nombre="telefono" [tamano]="18" />
+                <input class="control" type="tel" [value]="invitadoTelefono()" maxlength="20" autocomplete="tel"
+                  inputmode="tel" placeholder="0991234567"
+                  (input)="invitadoTelefono.set($any($event.target).value)" />
+              </span>
             </label>
-
           </div>
-
-          <p>
-            Sin cuenta no tendrás historial ni
-            recordatorios en línea.
-          </p>
-
+          <p class="ayuda">Sin cuenta no tendrás historial en línea. <a routerLink="/registro">Crear cuenta gratis</a></p>
         }
 
-        <button
-          class="boton boton-primario"
-          type="button"
-          [disabled]="guardando()"
-          (click)="confirmar()">
-
-          {{
-            guardando()
-              ? 'Guardando...'
-              : 'Confirmar reserva'
-          }}
+        <button class="boton boton-primario boton-bloque boton-confirmar" type="button" [disabled]="guardando()" (click)="confirmar()">
+          <app-icono nombre="check" [tamano]="20" />
+          {{ guardando() ? 'Confirmando...' : 'Confirmar cita' }}
         </button>
-
       </section>
     }
 
     @if (error()) {
-      <p class="error" role="alert">
-        {{ error() }}
-      </p>
+      <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
     }
-
   }
 
-</main>
+  @if (guardando()) {
+    <app-cargando texto="Confirmando tu cita..." [pantallaCompleta]="true" />
+  }
+</div>

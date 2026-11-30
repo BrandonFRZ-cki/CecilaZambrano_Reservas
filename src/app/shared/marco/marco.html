@@ -1,0 +1,48 @@
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="barra">
+  <div class="barra-interior">
+    <a [routerLink]="inicio()" class="marca" aria-label="Cecilia Zambrano, ir al inicio">
+      <img src="logo-web.png" alt="Cecilia Zambrano" class="marca-logo" />
+    </a>
+
+    @if (perfil()) {
+      <nav class="menu" aria-label="Menú principal">
+        @for (enlace of menu(); track enlace.ruta) {
+          <a
+            [routerLink]="enlace.ruta"
+            routerLinkActive="activo"
+            [routerLinkActiveOptions]="{ exact: !!enlace.exacto }"
+            ariaCurrentWhenActive="page"
+            class="menu-enlace">
+            <app-icono [nombre]="enlace.icono" [tamano]="18" />
+            <span>{{ enlace.texto }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="usuario">
+        <span class="avatar" aria-hidden="true">{{ inicial() }}</span>
+        <span class="usuario-datos">
+          <strong>{{ perfil()!.nombre }}</strong>
+          <small>{{ esAdmin() ? 'Administración' : 'Cliente' }}</small>
+        </span>
+        <button type="button" class="boton boton-texto boton-chico" (click)="salir()" title="Cerrar sesión">
+          <app-icono nombre="salir" [tamano]="18" />
+          <span class="texto-salir">Salir</span>
+        </button>
+      </div>
+    } @else {
+      <nav class="publico" aria-label="Acceso">
+        <a routerLink="/login" class="boton boton-texto">
+          <app-icono nombre="usuario" [tamano]="18" /> Iniciar sesión
+        </a>
+        <a routerLink="/registro" class="boton boton-primario boton-chico">Crear cuenta</a>
+      </nav>
+    }
+  </div>
+</header>
+
+<main id="contenido" tabindex="-1">
+  <router-outlet />
+</main>

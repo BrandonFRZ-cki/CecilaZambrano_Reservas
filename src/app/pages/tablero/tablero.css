@@ -1,0 +1,79 @@
+.bienvenida { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.bienvenida h1 { margin: 0.3rem 0 0.1rem; font-size: clamp(1.6rem, 3.5vw, 2.3rem); }
+.fecha-hoy { margin: 0; color: var(--gris);  }
+.acciones-encabezado { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.indicador { display: flex; align-items: center; gap: 1rem; padding: 1.2rem 1.3rem; transition: transform 0.15s ease; }
+.indicador:hover { transform: translateY(-2px); }
+.indicador p { margin: 0; }
+.indicador-titulo { font-size: 0.85rem; color: var(--gris); font-weight: 600; }
+.indicador-valor { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: var(--verde-oscuro); }
+.indicador-detalle { font-size: 0.78rem; color: var(--gris); }
+
+.columnas { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 900px) { .columnas { grid-template-columns: 1fr; } }
+
+.cabecera-seccion { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.cabecera-seccion h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 1.15rem; color: var(--verde-oscuro); }
+.enlace-ver { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+
+.agenda { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.cita {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radio-sm);
+  border: 1.5px solid var(--arena-oscura);
+  border-left: 5px solid var(--verde-claro);
+  animation: aparecer 0.3s ease both;
+}
+.cita-hora { display: flex; flex-direction: column; align-items: center; min-width: 54px; }
+.cita-hora strong { font-size: 1.1rem; color: var(--verde-oscuro); }
+.cita-hora span { font-size: 0.78rem; color: var(--gris); }
+.cita-datos { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.cita-datos span, .telefono { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; color: var(--gris); }
+.telefono { text-decoration: none; color: var(--verde-oscuro); font-weight: 600; }
+.cita-acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; }
+.botones { display: flex; gap: 0.35rem; }
+.botones .boton { padding: 0.4rem 0.55rem; }
+
+@media (max-width: 520px) {
+  .cita { grid-template-columns: auto 1fr; }
+  .cita-acciones { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+}
+
+.lista-proximas { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.lista-proximas li { display: flex; align-items: center; gap: 0.8rem; }
+.lista-proximas div { display: flex; flex-direction: column; }
+.lista-proximas div span { font-size: 0.85rem; color: var(--gris); }
+.mini-fecha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--verde-borde);
+}
+.mini-fecha small { width: 100%; text-align: center; background: var(--verde-suave); color: var(--verde-oscuro); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; }
+.mini-fecha strong { font-size: 1.15rem; line-height: 1.4; }
+
+.titulo-gestion { margin: 0.5rem 0 0.75rem; font-size: 1.2rem; }
+.accesos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+.acceso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: var(--texto);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.acceso span:not(.burbuja-icono) { font-size: 0.85rem; color: var(--gris); }
+.acceso:hover { transform: translateY(-3px); box-shadow: var(--sombra-fuerte); }
+.acceso .burbuja-icono { margin-bottom: 0.3rem; transition: background 0.2s ease, color 0.2s ease; }
+.acceso:hover .burbuja-icono { background: var(--degradado); color: #fff; }
+.flecha-acceso { position: absolute; top: 1.4rem; right: 1.2rem; color: var(--verde-claro); }

@@ -1,0 +1,42 @@
+<div class="calendario">
+  <div class="cabecera">
+    <button type="button" class="flecha" (click)="mover(-1)" [disabled]="!puedeRetroceder()" aria-label="Mes anterior">
+      <app-icono nombre="izquierda" />
+    </button>
+    <h3 class="mes capitalizar" aria-live="polite">{{ titulo() }}</h3>
+    <button type="button" class="flecha" (click)="mover(1)" [disabled]="!puedeAvanzar()" aria-label="Mes siguiente">
+      <app-icono nombre="derecha" />
+    </button>
+  </div>
+
+  <div class="rejilla" role="grid" [attr.aria-label]="'Calendario de ' + titulo()">
+    @for (d of diasSemana; track d) {
+      <span class="dia-semana" role="columnheader">{{ d }}</span>
+    }
+
+    @for (e of espaciosIniciales(); track $index) {
+      <span aria-hidden="true"></span>
+    }
+
+    @for (dia of dias(); track dia.fecha) {
+      <button
+        type="button"
+        class="dia"
+        role="gridcell"
+        [class.hoy]="dia.hoy"
+        [class.elegido]="dia.fecha === seleccionada()"
+        [disabled]="dia.deshabilitado"
+        [attr.aria-pressed]="dia.fecha === seleccionada()"
+        [attr.aria-label]="etiqueta(dia)"
+        (click)="elegir.emit(dia.fecha)">
+        {{ dia.numero }}
+      </button>
+    }
+  </div>
+
+  <ul class="leyenda" aria-hidden="true">
+    <li><span class="muestra disponible"></span> Disponible</li>
+    <li><span class="muestra no"></span> No disponible</li>
+    <li><span class="muestra hoy-m"></span> Hoy</li>
+  </ul>
+</div>

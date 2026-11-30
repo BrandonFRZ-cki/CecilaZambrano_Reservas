@@ -1,40 +1,81 @@
-<main class="contenedor-auth">
-  <form class="tarjeta formulario" [formGroup]="form" (ngSubmit)="entrar()">
-    <h1>Iniciar sesión</h1>
+<div class="acceso">
+  <aside class="acceso-marca" aria-hidden="true">
+    <img src="logo-web.png" alt="" class="logo-grande" />
+    <h2>Tu bienestar, a un clic</h2>
+    <p>Masoterapia y quiropráctica con atención personalizada en consultorio o a domicilio.</p>
+    <ul class="beneficios">
+      <li><app-icono nombre="check" [tamano]="14" [grosor]="3" /> Reserva en menos de un minuto</li>
+      <li><app-icono nombre="check" [tamano]="14" [grosor]="3" /> Consulta y cancela tus citas</li>
+      <li><app-icono nombre="check" [tamano]="14" [grosor]="3" /> Horarios siempre actualizados</li>
+    </ul>
+  </aside>
 
-    <label>
-      Correo o teléfono
-      <input type="text" formControlName="usuario" autocomplete="username"
-        placeholder="ana@correo.com o 0991234567"
-        [attr.aria-invalid]="form.controls.usuario.invalid && form.controls.usuario.touched"
-        aria-describedby="error-usuario" />
-    </label>
-    @if (form.controls.usuario.invalid && form.controls.usuario.touched) {
-    <p id="error-usuario" class="error">Escribe tu correo o tu número de teléfono.</p>
-    }
+  <main class="acceso-panel">
+    <form class="formulario" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+      <a routerLink="/" class="volver volver-inicio"><app-icono nombre="volver" [tamano]="16" /> Inicio</a>
+      <img src="logo-web.png" alt="Cecilia Zambrano" class="logo-movil" />
 
-    <label>
-      Contraseña
-      <input type="password" formControlName="password" autocomplete="current-password" />
-    </label>
+      <h1>Bienvenido de nuevo</h1>
+      <p class="subtitulo-acceso">Ingresa con tu correo o tu número de teléfono.</p>
 
-    @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
-    }
+      <label>
+        Correo o teléfono
+        <span class="con-icono">
+          <app-icono nombre="usuario" [tamano]="18" />
+          <input type="text" formControlName="usuario" autocomplete="username"
+            placeholder="ana@correo.com o 0991234567"
+            [attr.aria-invalid]="form.controls.usuario.invalid && form.controls.usuario.touched"
+            aria-describedby="error-usuario" />
+        </span>
+      </label>
+      @if (form.controls.usuario.invalid && form.controls.usuario.touched) {
+        <p id="error-usuario" class="error">Escribe tu correo o tu número de teléfono.</p>
+      }
 
-    <button class="boton boton-primario" type="submit" [disabled]="cargando()">
-      {{ cargando() ? 'Entrando...' : 'Entrar' }}
-    </button>
+      <label>
+        Contraseña
+        <span class="con-icono">
+          <app-icono nombre="candado" [tamano]="18" />
+          <input [type]="verPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password"
+            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            aria-describedby="error-password" />
+          <button type="button" class="boton-ojo" (click)="verPassword.set(!verPassword())"
+            [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <app-icono [nombre]="verPassword() ? 'ojo-cerrado' : 'ojo'" [tamano]="18" />
+          </button>
+        </span>
+      </label>
+      @if (form.controls.password.invalid && form.controls.password.touched) {
+        <p id="error-password" class="error">La contraseña tiene al menos 6 caracteres.</p>
+      }
 
-    <p>¿No tienes cuenta? <a routerLink="/registro">Regístrate</a></p>
-  </form>
+      @if (error()) {
+        <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
+      }
 
-  <div class="acceso-google">
-    <p>O continúa con tu cuenta de Google</p>
+      <button class="boton boton-primario boton-bloque" type="submit" [disabled]="cargando()">
+        <app-icono nombre="salir" [tamano]="18" />
+        {{ cargando() ? 'Entrando...' : 'Entrar' }}
+      </button>
 
-    <button type="button" class="boton-google" [disabled]="cargando()" (click)="entrarConGoogle()">
-      Continuar con Google
-    </button>
-  </div>
+      <div class="separador">o</div>
 
-</main>
+      <button type="button" class="boton-google" [disabled]="cargando()" (click)="entrarConGoogle()">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
+          <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
+        </svg>
+        Continuar con Google
+      </button>
+
+      <p class="pie-acceso">¿No tienes cuenta? <a routerLink="/registro">Regístrate gratis</a></p>
+      <p class="pie-acceso"><a routerLink="/agendar-invitado">Reservar sin cuenta</a></p>
+    </form>
+  </main>
+</div>
+
+@if (cargando()) {
+  <app-cargando texto="Iniciando sesión..." [pantallaCompleta]="true" />
+}

@@ -1,0 +1,37 @@
+.formulario-servicio { animation: acercar 0.25s ease both; }
+.cabecera-form { display: flex; justify-content: space-between; align-items: center; }
+.cabecera-form h2 { margin: 0; font-size: 1.2rem; }
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.ancho-completo { grid-column: 1 / -1; }
+textarea { resize: vertical; }
+.acciones-form { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; }
+
+.lista-servicios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+}
+
+.servicio { display: flex; flex-direction: column; gap: 0.75rem; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.servicio:hover { transform: translateY(-2px); box-shadow: var(--sombra-fuerte); }
+.servicio.inactivo { opacity: 0.7; background: #fbfbfa; }
+
+.servicio-cabecera { display: flex; gap: 0.75rem; align-items: center; }
+.servicio-cabecera h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.burbuja-icono.chica { width: 40px; height: 40px; border-radius: 12px; }
+
+.descripcion { margin: 0; color: var(--gris); }
+
+.datos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.88rem; }
+.datos li { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--verde-oscuro); font-weight: 600; }
+
+.acciones-servicio { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: auto; }

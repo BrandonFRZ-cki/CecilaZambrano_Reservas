@@ -1,0 +1,86 @@
+:host { display: block; min-height: 100vh; }
+
+.saltar {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  z-index: 100;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+}
+.saltar:focus { left: 0.5rem; }
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--arena-oscura);
+}
+
+.barra-interior {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0.6rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.marca { display: flex; align-items: center; flex-shrink: 0; }
+.marca-logo { height: 58px; width: auto; display: block; transition: transform 0.2s ease; }
+.marca:hover .marca-logo { transform: scale(1.03); }
+
+.menu {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+.menu::-webkit-scrollbar { display: none; }
+
+.menu-enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 999px;
+  color: var(--gris);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.menu-enlace:hover { background: var(--verde-suave); color: var(--verde-oscuro); }
+.menu-enlace.activo { background: var(--verde-suave); color: var(--verde-oscuro); box-shadow: inset 0 0 0 1.5px var(--verde-borde); }
+
+.usuario { display: flex; align-items: center; gap: 0.6rem; margin-left: auto; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--degradado);
+  color: #fff;
+  font-weight: 700;
+}
+.usuario-datos { display: flex; flex-direction: column; line-height: 1.15; }
+.usuario-datos strong { font-size: 0.9rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usuario-datos small { color: var(--gris); font-size: 0.75rem; }
+
+.publico { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+
+main:focus { outline: none; }
+
+/* En pantallas pequeñas el menú baja a una segunda fila desplazable. */
+@media (max-width: 860px) {
+  .barra-interior { flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .marca-logo { height: 48px; }
+  .menu { order: 3; flex-basis: 100%; padding-bottom: 0.2rem; }
+  .usuario-datos, .texto-salir { display: none; }
+}

@@ -1,0 +1,124 @@
+<div class="pagina">
+  <header class="encabezado-pagina">
+    <span class="burbuja-icono"><app-icono nombre="hoja" [tamano]="26" /></span>
+    <div>
+      <h1>Servicios</h1>
+      <p>Crea, edita y activa los servicios que tus clientes pueden reservar.</p>
+    </div>
+    <div class="acciones-encabezado">
+      <button type="button" class="boton boton-primario" (click)="nuevo()">
+        <app-icono nombre="mas" [tamano]="18" /> Nuevo servicio
+      </button>
+    </div>
+  </header>
+
+  @if (mensaje()) {
+    <p class="mensaje mensaje-exito" role="status"><app-icono nombre="check-circulo" /> {{ mensaje() }}</p>
+  }
+  @if (error()) {
+    <p class="mensaje mensaje-error" role="alert"><app-icono nombre="alerta" /> {{ error() }}</p>
+  }
+
+  @if (formularioAbierto()) {
+    <section class="tarjeta formulario-servicio" aria-labelledby="titulo-form">
+      <div class="cabecera-form">
+        <h2 id="titulo-form">{{ editandoId() ? 'Editar servicio' : 'Nuevo servicio' }}</h2>
+        <button type="button" class="boton boton-texto boton-chico" (click)="cerrarFormulario()" aria-label="Cerrar formulario">
+          <app-icono nombre="x" [tamano]="18" />
+        </button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="rejilla">
+        <label class="campo ancho-completo">
+          Nombre *
+          <input type="text" formControlName="nombre" maxlength="60"
+            [attr.aria-invalid]="invalido('nombre')" aria-describedby="e-nombre" />
+          @if (invalido('nombre')) { <span id="e-nombre" class="error">Entre 3 y 60 caracteres.</span> }
+        </label>
+
+        <label class="campo ancho-completo">
+          Descripción *
+          <textarea formControlName="descripcion" rows="3" maxlength="200"
+            [attr.aria-invalid]="invalido('descripcion')" aria-describedby="e-desc"></textarea>
+          @if (invalido('descripcion')) { <span id="e-desc" class="error">Entre 5 y 200 caracteres.</span> }
+        </label>
+
+        <label class="campo">
+          Duración *
+          <select formControlName="duracionMinutos">
+            @for (d of duraciones; track d) {
+              <option [ngValue]="d">{{ d }} minutos</option>
+            }
+          </select>
+        </label>
+
+        <label class="campo">
+          Precio en consultorio (USD) *
+          <input type="number" formControlName="precioConsultorio" min="0" step="0.5"
+            [attr.aria-invalid]="invalido('precioConsultorio')" aria-describedby="e-pc" />
+          @if (invalido('precioConsultorio')) { <span id="e-pc" class="error">Entre 0 y 1000.</span> }
+        </label>
+
+        <label class="campo">
+          Precio a domicilio (USD) *
+          <input type="number" formControlName="precioDomicilio" min="0" step="0.5"
+            [attr.aria-invalid]="invalido('precioDomicilio')" aria-describedby="e-pd" />
+          @if (invalido('precioDomicilio')) { <span id="e-pd" class="error">Entre 0 y 1000.</span> }
+        </label>
+
+        <div class="acciones-form ancho-completo">
+          <button type="button" class="boton boton-secundario" (click)="cerrarFormulario()">Cancelar</button>
+          <button type="submit" class="boton boton-primario" [disabled]="guardando()">
+            <app-icono nombre="check" [tamano]="18" />
+            {{ guardando() ? 'Guardando...' : editandoId() ? 'Guardar cambios' : 'Crear servicio' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (cargando()) {
+    <app-cargando texto="Cargando servicios..." />
+  } @else if (servicios().length === 0) {
+    <div class="tarjeta vacio">
+      <app-icono nombre="hoja" [tamano]="40" />
+      <p>Todavía no hay servicios. Crea el primero.</p>
+    </div>
+  } @else {
+    <ul class="lista-servicios">
+      @for (s of servicios(); track s.id) {
+        <li class="tarjeta servicio" [class.inactivo]="!s.activo">
+          <div class="servicio-cabecera">
+            <span class="burbuja-icono chica"><app-icono nombre="hoja" /></span>
+            <div>
+              <h3>{{ s.nombre }}</h3>
+              <span class="estado" [class.estado-confirmada]="s.activo" [class.estado-atendida]="!s.activo">
+                {{ s.activo ? 'ACTIVO' : 'INACTIVO' }}
+              </span>
+            </div>
+          </div>
+
+          <p class="descripcion">{{ s.descripcion }}</p>
+
+          <ul class="datos">
+            <li><app-icono nombre="reloj" [tamano]="16" /> {{ s.duracionMinutos }} min</li>
+            <li><app-icono nombre="consultorio" [tamano]="16" /> Consultorio ${{ s.precioConsultorio }}</li>
+            <li><app-icono nombre="domicilio" [tamano]="16" /> Domicilio ${{ s.precioDomicilio }}</li>
+          </ul>
+
+          <div class="acciones-servicio">
+            <button type="button" class="boton boton-secundario boton-chico" (click)="editar(s)">
+              <app-icono nombre="editar" [tamano]="16" /> Editar
+            </button>
+            <button type="button" class="boton boton-chico"
+              [class.boton-peligro]="s.activo" [class.boton-secundario]="!s.activo"
+              [disabled]="procesandoId() === s.id" (click)="cambiarActivo(s)">
+              <app-icono nombre="encender" [tamano]="16" />
+              {{ s.activo ? 'Desactivar' : 'Activar' }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>

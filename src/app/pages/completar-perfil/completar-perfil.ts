@@ -4,12 +4,13 @@ import { Router } from '@angular/router';
 
 import { AuthService } from '../../services/auth';
 import { validarTelefono } from '../../utils/telefono';
+import { Icono } from '../../shared/icono/icono';
 
 // Pide nombre y teléfono a los clientes que entraron con Google,
 // porque Google no entrega el número de teléfono.
 @Component({
   selector: 'app-completar-perfil',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Icono],
   templateUrl: './completar-perfil.html'
 })
 export class CompletarPerfil {

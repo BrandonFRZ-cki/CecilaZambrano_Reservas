@@ -1,0 +1,79 @@
+:host { display: block; }
+
+.calendario { animation: acercar 0.3s ease both; }
+
+.cabecera { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+.mes { margin: 0; font-size: 1.25rem;  color: var(--verde-oscuro); }
+
+.flecha {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid var(--verde-borde);
+  background: #fff;
+  color: var(--verde-oscuro);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.flecha:hover:not(:disabled) { background: var(--verde-suave); }
+.flecha:disabled { opacity: 0.35; cursor: default; }
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.dia-semana {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gris);
+  text-transform: uppercase;
+  padding-bottom: 0.25rem;
+}
+
+.dia {
+  aspect-ratio: 1;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid var(--verde-borde);
+  background: #fff;
+  font: inherit;
+  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+  font-weight: 700;
+  color: var(--texto);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.dia:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.04);
+  background: var(--verde-suave);
+  box-shadow: 0 6px 14px rgb(87 160 88 / 0.18);
+}
+.dia:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #b9c1bc;
+  cursor: default;
+  font-weight: 500;
+  text-decoration: line-through;
+  text-decoration-color: #d5dbd7;
+}
+.dia.hoy { box-shadow: inset 0 0 0 2px var(--verde-claro); }
+.dia.elegido {
+  background: var(--degradado);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgb(87 160 88 / 0.35);
+  transform: scale(1.06);
+}
+
+.leyenda { list-style: none; display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; margin: 1rem 0 0; font-size: 0.8rem; color: var(--gris); }
+.leyenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.muestra { width: 14px; height: 14px; border-radius: 5px; display: inline-block; }
+.muestra.disponible { border: 1.5px solid var(--verde-borde); background: #fff; }
+.muestra.no { background: #eef0ee; }
+.muestra.hoy-m { box-shadow: inset 0 0 0 2px var(--verde-claro); }

@@ -1,48 +1,33 @@
-.pagina {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 3rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.encabezado h1 { margin: 0.25rem 0; }
-.volver { font-size: 0.9rem; }
-.nueva { align-self: flex-start; }
-
-.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
 
 .reserva {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 1.1rem;
   flex-wrap: wrap;
+  padding: 1.1rem 1.25rem;
+  transition: transform 0.15s ease;
+  animation: aparecer 0.3s ease both;
 }
-.reserva h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
-.reserva p { margin: 0; }
-.detalle { font-size: 0.85rem; color: var(--gris); }
+.reserva:hover { transform: translateY(-2px); }
+.reserva.inactiva { opacity: 0.75; }
 
-.acciones-reserva { display: flex; align-items: center; gap: 0.75rem; }
-
-.estado {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
+.hoja-calendario {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 58px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--verde-borde);
 }
-.estado-confirmada { background: #e3f1dc; color: var(--verde-oscuro); }
-.estado-cancelada { background: #f6e1df; color: var(--rojo); }
-.estado-atendida { background: #e6e9e8; color: var(--gris); }
+.hoja-calendario small { width: 100%; text-align: center; background: var(--degradado); color: #fff; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; }
+.hoja-calendario strong { font-size: 1.5rem; line-height: 1.4; color: var(--verde-oscuro); }
 
-.vacio { text-align: center; }
+.datos { flex: 1; min-width: 200px; }
+.datos h2 { margin: 0; font-size: 1.08rem; }
+.cuando { margin: 0.1rem 0 0.35rem; color: var(--gris);  font-size: 0.92rem; }
+.detalles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; }
+.detalles li { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--verde-oscuro); font-weight: 600; }
 
-.exito {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  background: #e3f1dc;
-  color: var(--verde-oscuro);
-}
+.acciones-reserva { display: flex; align-items: center; gap: 0.7rem; }

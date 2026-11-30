@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../services/auth';
 import { esTelefonoValido } from '../../utils/telefono';
+import { Icono } from '../../shared/icono/icono';
+import { Cargando } from '../../shared/cargando/cargando';
 
 // Acepta un correo o un número de teléfono.
 function correoOTelefono(control: AbstractControl): ValidationErrors | null {
@@ -19,7 +21,7 @@ function correoOTelefono(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Icono, Cargando],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -30,6 +32,7 @@ export class Login {
 
   error = signal('');
   cargando = signal(false);
+  verPassword = signal(false);
 
   form = this.fb.nonNullable.group({
     usuario: ['', [Validators.required, correoOTelefono]],

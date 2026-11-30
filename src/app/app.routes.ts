@@ -1,4 +1,3 @@
-
 import { Routes } from '@angular/router';
 
 import {
@@ -7,10 +6,14 @@ import {
   sesionGuard
 } from './guards/auth.guard';
 
+import { Marco } from './shared/marco/marco';
+
 export const routes: Routes = [
 
+  // ---------- Pantallas públicas con diseño propio ----------
   {
     path: '',
+    pathMatch: 'full',
     loadComponent: () =>
       import('./pages/landing/landing')
         .then(m => m.Landing)
@@ -30,14 +33,6 @@ export const routes: Routes = [
         .then(m => m.Registro)
   },
 
-  // Acceso público para invitados.
-  {
-    path: 'agendar-invitado',
-    loadComponent: () =>
-      import('./pages/agendar/agendar')
-        .then(m => m.Agendar)
-  },
-
   // Clientes que entraron con Google y aún no tienen teléfono.
   {
     path: 'completar-perfil',
@@ -47,63 +42,95 @@ export const routes: Routes = [
         .then(m => m.CompletarPerfil)
   },
 
+  // ---------- Pantallas internas: encabezado con logo y menú según el rol ----------
   {
-    path: 'cliente',
-    canActivate: [authGuard],
-    data: { titulo: 'Panel de cliente' },
-    loadComponent: () =>
-      import('./pages/panel/panel')
-        .then(m => m.Panel)
-  },
+    path: '',
+    component: Marco,
+    children: [
 
-  {
-    path: 'agendar',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./pages/agendar/agendar')
-        .then(m => m.Agendar)
-  },
+      // Acceso público para invitados.
+      {
+        path: 'agendar-invitado',
+        loadComponent: () =>
+          import('./pages/agendar/agendar')
+            .then(m => m.Agendar)
+      },
 
-  {
-    path: 'mis-reservas',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./pages/mis-reservas/mis-reservas')
-        .then(m => m.MisReservas)
-  },
+      // Cliente
+      {
+        path: 'cliente',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/panel/panel')
+            .then(m => m.Panel)
+      },
 
-  {
-    path: 'admin',
-    canActivate: [adminGuard],
-    data: { titulo: 'Panel de administración' },
-    loadComponent: () =>
-      import('./pages/panel/panel')
-        .then(m => m.Panel)
-  },
+      {
+        path: 'agendar',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/agendar/agendar')
+            .then(m => m.Agendar)
+      },
 
-  {
-    path: 'admin/clientes',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./pages/clientes/clientes')
-        .then(m => m.ClientesPagina)
-  },
+      {
+        path: 'mis-reservas',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/mis-reservas/mis-reservas')
+            .then(m => m.MisReservas)
+      },
 
-  // El admin reutiliza la pantalla de agendar, eligiendo antes el cliente.
-  {
-    path: 'admin/agendar',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./pages/agendar/agendar')
-        .then(m => m.Agendar)
-  },
+      // Administración
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/tablero/tablero')
+            .then(m => m.Tablero)
+      },
 
-  {
-    path: 'administrar-reservas',
-    canActivate: [adminGuard],
-    loadComponent: () =>
-      import('./pages/administrar-reservas/administrar-reservas')
-        .then(m => m.AdministrarReservas)
+      {
+        path: 'admin/clientes',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/clientes/clientes')
+            .then(m => m.ClientesPagina)
+      },
+
+      {
+        path: 'admin/servicios',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/servicios-admin/servicios-admin')
+            .then(m => m.ServiciosAdmin)
+      },
+
+      {
+        path: 'admin/disponibilidad',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/disponibilidad/disponibilidad')
+            .then(m => m.DisponibilidadPagina)
+      },
+
+      // El admin reutiliza la pantalla de agendar, eligiendo antes el cliente.
+      {
+        path: 'admin/agendar',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/agendar/agendar')
+            .then(m => m.Agendar)
+      },
+
+      {
+        path: 'administrar-reservas',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./pages/administrar-reservas/administrar-reservas')
+            .then(m => m.AdministrarReservas)
+      }
+    ]
   },
 
   {

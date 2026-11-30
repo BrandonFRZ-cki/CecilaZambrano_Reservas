@@ -37,6 +37,23 @@ interface DatosServicio {
   precioDomicilio?: number;
 }
 
+interface HorarioDia {
+  abierto: boolean;
+  inicio: string;
+  fin: string;
+}
+
+// Horario por defecto si el administrador aún no configuró uno: lunes a sábado, 08:00–21:00.
+const HORARIO_DEFECTO: Record<string, HorarioDia> = {
+  '0': { abierto: false, inicio: '08:00', fin: '21:00' },
+  '1': { abierto: true, inicio: '08:00', fin: '21:00' },
+  '2': { abierto: true, inicio: '08:00', fin: '21:00' },
+  '3': { abierto: true, inicio: '08:00', fin: '21:00' },
+  '4': { abierto: true, inicio: '08:00', fin: '21:00' },
+  '5': { abierto: true, inicio: '08:00', fin: '21:00' },
+  '6': { abierto: true, inicio: '08:00', fin: '21:00' }
+};
+
 interface DatosCliente {
   nombre?: string;
   telefono?: string;
@@ -95,10 +112,10 @@ function validarFecha(fecha: string): void {
 
   const dia = new Date(`${fecha}T00:00:00.000Z`);
 
+  // Los días de atención se validan con el horario configurado (configuracion/horario).
   if (
     Number.isNaN(dia.getTime()) ||
-    dia.toISOString().slice(0, 10) !== fecha ||
-    dia.getUTCDay() === 0
+    dia.toISOString().slice(0, 10) !== fecha
   ) {
     throw new Error('FECHA_INVALIDA');
   }
@@ -147,6 +164,21 @@ function responderError(error: unknown): {
       status: 404,
       mensaje: 'Reserva no encontrada.'
     };
+  }
+
+  // Mensajes comprensibles para el usuario.
+  const mensajes: Record<string, string> = {
+    FECHA_INVALIDA: 'La fecha no es válida.',
+    HORA_INVALIDA: 'La hora no es válida.',
+    FUERA_DE_HORARIO: 'Ese horario está fuera de la atención o bloqueado. Elige otro.',
+    DATOS_INVALIDOS: 'Faltan datos o no son válidos.',
+    SERVICIO_NO_DISPONIBLE: 'El servicio ya no está disponible.',
+    CLIENTE_NO_EXISTE: 'El cliente seleccionado no existe.',
+    RESERVA_NO_CONFIRMADA: 'La reserva ya no está confirmada.'
+  };
+
+  if (mensajes[codigo]) {
+    return { status: 400, mensaje: mensajes[codigo] };
   }
 
   if ([
@@ -312,14 +344,39 @@ export default async function handler(
           throw new Error('SERVICIO_NO_DISPONIBLE');
         }
 
-        // Horario de Ecuador: 08:00 a 21:00.
+        // Horario configurado por el administrador (hora de Ecuador, UTC-5).
+        const horarioDoc = await transaccion.get(
+          db.collection('configuracion').doc('horario')
+        );
+        const dias = (horarioDoc.data()?.['dias'] ?? HORARIO_DEFECTO) as Record<string, HorarioDia>;
+        const diaSemana = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+        const dia = dias[String(diaSemana)] ?? HORARIO_DEFECTO[String(diaSemana)];
+
         if (
+          !dia?.abierto ||
           inicio % 15 !== 0 ||
-          inicio < 480 ||
-          inicio + duracion > 1260 ||
+          inicio < aMinutos(dia.inicio) ||
+          inicio + duracion > aMinutos(dia.fin) ||
           Date.parse(`${fecha}T${horaInicio}:00-05:00`) <= Date.now()
         ) {
           throw new Error('FUERA_DE_HORARIO');
+        }
+
+        // Bloqueos del día (vacaciones, feriados o franjas ocupadas).
+        const bloqueos = await transaccion.get(
+          db.collection('bloqueos').where('fecha', '==', fecha)
+        );
+
+        for (const documento of bloqueos.docs) {
+          const bloqueo = documento.data() as { horaInicio?: string; horaFin?: string };
+
+          if (
+            !bloqueo.horaInicio ||
+            !bloqueo.horaFin ||
+            (inicio < aMinutos(bloqueo.horaFin) && inicio + duracion > aMinutos(bloqueo.horaInicio))
+          ) {
+            throw new Error('FUERA_DE_HORARIO');
+          }
         }
 
         const recursoId = 'cecilia';
